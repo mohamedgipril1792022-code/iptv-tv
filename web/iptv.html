@@ -119,6 +119,27 @@ main{flex:1;overflow-y:auto;overflow-x:hidden;padding:clamp(10px,1.6vh,20px) cla
 #ghead.on{display:block}
 #ghead i{font-style:normal;color:var(--dim);font-weight:700;font-size:clamp(11px,1.4vh,15px);margin-inline-start:8px}
 
+/* ---------- home rows (الرئيسية) ---------- */
+#homerows{display:none}
+#homerows.on{display:block}
+.hrow{margin:0 0 clamp(10px,1.6vh,18px)}
+.hstrip{display:flex;gap:clamp(8px,1vw,14px);overflow-x:auto;overflow-y:hidden;padding:2px 2px 4px}
+.hstrip::-webkit-scrollbar{height:0}
+.hc{flex:0 0 auto;width:clamp(104px,15vh,168px);background:transparent;border:0;padding:0;color:var(--txt);
+  cursor:pointer;text-align:center;border-radius:12px}
+.hc .ph{position:relative;width:100%;aspect-ratio:2/3;border-radius:10px;overflow:hidden;background:#1a1a20;
+  border:2px solid transparent}
+.hc .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.hc .ph .noimg{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#55555f;
+  font-size:clamp(11px,1.4vh,16px);padding:6px;text-align:center}
+.hc .ph .rate{position:absolute;left:6px;top:6px;background:#0b0b0dcc;border:1px solid #ffffff33;border-radius:6px;
+  padding:1px 6px;font-size:clamp(10px,1.3vh,15px);font-weight:800}
+.hc .cap{margin-top:6px;font-size:clamp(11px,1.45vh,16px);font-weight:700;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.hc .sub{font-size:clamp(10px,1.25vh,14px);color:var(--dim);margin-top:2px}
+.hc:focus{outline:none}
+.hc:focus .ph{border-color:var(--teal);box-shadow:0 0 0 3px #2c8c9955}
+
 /* phone: portrait, touch, drawer */
 body.phone aside{position:fixed;top:0;bottom:0;inset-inline-start:0;width:min(86vw,360px);z-index:30;
   transform:translateX(105%);transition:transform .22s ease;box-shadow:-8px 0 24px #000a;border-inline-end:0;
@@ -322,6 +343,7 @@ body.phone #epg .sheet{max-height:86vh}
       <div id="cwrap"><div class="chead">تكملة المشاهدة <span id="cwrapN"></span></div><div id="crow"></div></div>
       <div id="ghead"></div>
       <div class="grid" id="grid"><div class="msg wide">بيحمّل…</div></div>
+      <div id="homerows"></div>
     </main>
   </div>
 </div>
@@ -464,7 +486,7 @@ function focusables(){
     for(var li=0;li<lb.length;li++)if(lb[li].offsetParent!==null)pv.push(lb[li]);
     return pv;
   }
-  [['header .hbtn'],['#q'],['#kinds button'],['#rows .row'],['#crow .cc'],['#grid .card']].forEach(function(s){
+  [['header .hbtn'],['#q'],['#kinds button'],['#rows .row'],['#crow .cc'],['#homerows .hc'],['#grid .card']].forEach(function(s){
     var list=document.querySelectorAll(s[0]);
     for(var i=0;i<list.length;i++) if(list[i].offsetParent!==null) out.push(list[i]);
   });
@@ -597,6 +619,11 @@ document.addEventListener('keydown',function(ev){
   var inGrid=!!(bf2&&bf2.classList&&bf2.classList.contains('card'));
   if(inRow&&k==='ArrowLeft'){
     ev.preventDefault();
+    if(cat==='__home'){
+      var h1=document.querySelector('#crow .cc')||document.querySelector('#homerows .hc');
+      if(h1){h1.focus();try{h1.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}}
+      return;
+    }
     var c1=document.querySelector('#crow .cc');
     if($('cwrap').classList.contains('on')&&c1){c1.focus();try{c1.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}}
     else focusFirstCard();
@@ -643,7 +670,8 @@ function drawer(on){
 }
 
 var TABS=[['live','بث مباشر'],['vod','أفلام'],['series','مسلسلات']];
-function start(){show('browse');renderKinds();renderRows();loadTab();
+function start(){show('browse');cat='__home';renderKinds();renderRows();
+  if(cat==='__home')loadHome();else loadTab();
   $('epgWrap').style.display=(creds&&creds.kind==='m3u')?'none':''}
 function renderKinds(){
   var box=$('kinds');box.innerHTML='';
@@ -768,6 +796,7 @@ function renderRows(){
   }
   var L=tab==='live'?{all:'الكل',fav:'المفضلة',cont:'سجل القنوات',nw:'أضيف حديثاً'}
                     :{all:'الكل',fav:'المفضلة',cont:'كمّل مشاهدة',nw:'أضيف حديثاً'};
+  add('__home','الرئيسية',null);
   add('__all',L.all,total);
   add('__fav',L.fav,Object.keys(fav).filter(function(k){return k.indexOf(tab+'|')===0}).length);
   add('__cont',L.cont,cn);
@@ -783,6 +812,7 @@ function renderRows(){
 function secTitle(){
   var L=tab==='live'?{all:'الكل',fav:'المفضلة',cont:'سجل القنوات',nw:'أضيف حديثاً'}
                     :{all:'الكل',fav:'المفضلة',cont:'كمّل مشاهدة',nw:'أضيف حديثاً'};
+  if(cat==='__home')return 'الرئيسية';
   if(cat==='__all'||cat==null)return tab==='live'?'بث مباشر':tab==='vod'?'أفلام':'مسلسلات';
   if(cat==='__fav')return L.fav;
   if(cat==='__cont')return L.cont;
@@ -791,6 +821,10 @@ function secTitle(){
   return found?(found.category_name||'IPTV'):'IPTV';
 }
 function focusFirstCard(){
+  if(cat==='__home'){
+    var hc=document.querySelector('#homerows .hc')||document.querySelector('#crow .cc');
+    if(hc){hc.focus();try{hc.scrollIntoView({block:'nearest'})}catch(e){}return}
+  }
   var first=document.querySelector('#grid .card');
   if(first){first.focus();try{first.scrollIntoView({block:'nearest'})}catch(e){}}
 }
@@ -814,7 +848,7 @@ function ratingOf(it){var r=it.rating||it.rating_5based||'';r=String(r||'');if(!
 
 /* the "continue watching" row on top of the home screen: only real saved stops, hidden when empty */
 function contList(){
-  var c=cont().filter(function(x){return x.t===tab&&(x.pos||0)>15});
+  var c=cont().filter(function(x){return (cat==='__home'||x.t===tab)&&(x.pos||0)>15});
   c.sort(function(a,b){return (b.at||0)-(a.at||0)});
   return c;
 }
@@ -861,8 +895,91 @@ function resumeCont(x){
   if(it){pick(it);return}
   toast('الحلقة دي مش موجودة في القايمة — افتحها من القسم');
 }
+function ago(ts){
+  var v=Number(ts)||0;if(!v)return '';
+  if(v>1e12)v=Math.floor(v/1000);
+  var d=Math.floor(Date.now()/1000)-v;
+  if(d<86400)return 'النهاردة';
+  var days=Math.floor(d/86400);
+  if(days===1)return 'أمس';
+  if(days<30)return 'من '+days+' يوم';
+  if(days<365)return 'من '+Math.floor(days/30)+' شهر';
+  return 'من '+Math.floor(days/365)+' سنة';
+}
+function ensureTab(t){
+  if(data[t])return Promise.resolve();
+  var act=t==='vod'?'get_vod_streams':t==='series'?'get_series':'get_live_streams';
+  var catAct=t==='vod'?'get_vod_categories':t==='series'?'get_series_categories':'get_live_categories';
+  return Promise.all([
+    api(act).then(function(j){data[t]=Array.isArray(j)?j:[]}).catch(function(){data[t]=[]}),
+    api(catAct).then(function(j){cats[t]=Array.isArray(j)?j:[]}).catch(function(){cats[t]=[]})
+  ]).then(function(){countCache={};viewCache={k:null,list:null}});
+}
+function loadHome(){
+  var box=$('homerows');
+  if(box)box.innerHTML='<div class="msg">بيحمّل الأقسام…</div>';
+  if(creds&&creds.kind==='m3u'){renderHome();return}
+  Promise.all([ensureTab('series'),ensureTab('vod')]).then(function(){renderHome()});
+}
+function homeCard(it,t){
+  var b=el('button','hc'),ph=el('div','ph'),img=posterOf(it);
+  if(img){var im=document.createElement('img');im.loading='lazy';im.src=img;
+    im.onerror=function(){this.style.display='none'};ph.appendChild(im)}
+  else ph.appendChild(el('div','noimg','بدون صورة'));
+  var rt=ratingOf(it);if(rt)ph.appendChild(el('span','rate',rt));
+  b.appendChild(ph);
+  b.appendChild(el('div','cap',it.name||it.title||'—'));
+  var ad=Number(it.added)||Number(it.last_modified)||0;
+  if(ad)b.appendChild(el('div','sub','أضيف '+ago(ad)));
+  b.onclick=function(){
+    tab=t;cat=null;sub=null;query='';$('q2').value='';
+    renderKinds();renderRows();loadTab();
+    setTimeout(function(){pick(it)},40);
+  };
+  return b;
+}
+function renderHome(){
+  var box=$('homerows');
+  if(!box)return;
+  box.innerHTML='';
+  var made=0;
+  [['series','مسلسلات'],['vod','أفلام']].forEach(function(sec){
+    var t=sec[0],list=data[t]||[],cs=cats[t]||[];
+    if(!list.length)return;
+    var byCat={};
+    list.forEach(function(it){
+      var c=String(it.category_id==null?'':it.category_id);
+      (byCat[c]=byCat[c]||[]).push(it);
+    });
+    Object.keys(byCat).forEach(function(c){
+      byCat[c].sort(function(a,b){
+        return (Number(b.added)||Number(b.last_modified)||0)-(Number(a.added)||Number(a.last_modified)||0)});
+    });
+    cs.forEach(function(c){
+      var arr=byCat[String(c.category_id)]||[];
+      if(!arr.length)return;
+      made++;
+      var row=el('div','hrow');
+      var hd=el('div','chead',c.category_name||'—');
+      hd.appendChild(el('span','',sec[1]+' · '+num(arr.length)+' عنصر'));
+      row.appendChild(hd);
+      var strip=el('div','hstrip');
+      arr.slice(0,20).forEach(function(it){strip.appendChild(homeCard(it,t))});
+      row.appendChild(strip);
+      box.appendChild(row);
+    });
+  });
+  if(!made)box.innerHTML='<div class="msg">مفيش أقسام لسه — افتح تاب الأفلام أو المسلسلات الأول</div>';
+}
 function renderGrid(){
   renderCont();
+  var home=(cat==='__home');
+  var hr=$('homerows');
+  if(hr){hr.classList.toggle('on',home)}
+  var gh=$('ghead');if(gh&&home){gh.classList.remove('on')}
+  var gridEl=$('grid');
+  if(gridEl)gridEl.style.display=home?'none':'';
+  if(home){renderHome();return}
   var grid=$('grid');grid.innerHTML='';shown=0;
   grid.className='grid'+(tab==='live'?' logos':'');
   var list=viewList();
