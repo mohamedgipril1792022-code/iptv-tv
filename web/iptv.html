@@ -686,6 +686,25 @@ function navMove(dx,dy){
   });
   if(best){best.focus();try{best.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}}
 }
+var lpTimer=null,lpFired=false,lpKey=null;
+function favToggle(it,t){
+  if(!it)return false;
+  var f=favs(),k=favKey(it,t||tab),on=!f[k];
+  if(on)f[k]={n:it.name||it.title||'',p:posterOf(it),t:(t||tab),c:it.category_id};
+  else delete f[k];
+  kvSet('iptv-fav',f);
+  var cur=document.activeElement;
+  if(cur&&cur.querySelector){
+    var ph=cur.querySelector('.ph'),ex=ph?ph.querySelector('.fav'):null;
+    if(on&&ph&&!ex)ph.appendChild(el('span','fav','★'));
+    if(!on&&ex&&ex.parentNode)ex.parentNode.removeChild(ex);
+  }
+  renderRows();
+  var nm=it.name||it.title||'';
+  toast(on?('اتضاف للمفضلة: '+nm):('اتشال من المفضلة: '+nm),null,true);
+  return on;
+}
+function isFavCard(e){return !!(e&&e._it)}
 function activate(){
   var e=document.activeElement;
   if(!e)return;
@@ -787,9 +806,32 @@ document.addEventListener('keydown',function(ev){
   else if(k==='ArrowRight'){ev.preventDefault();navMove(1,0)}
   else if(k==='ArrowUp'){ev.preventDefault();navMove(0,-1)}
   else if(k==='ArrowDown'){ev.preventDefault();navMove(0,1)}
-  else if(k==='Enter'||k===' '||k==='NumpadEnter'||k==='DPAD_CENTER'){ev.preventDefault();activate()}
+  else if(k==='Enter'||k===' '||k==='NumpadEnter'||k==='DPAD_CENTER'){
+    ev.preventDefault();
+    if(ev.repeat)return;
+    var lc=document.activeElement;
+    if(isFavCard(lc)){
+      // OK held = add/remove from favourites; a quick tap opens the item on key up
+      lpKey=k;lpFired=false;clearTimeout(lpTimer);
+      lpTimer=setTimeout(function(){lpFired=true;favToggle(lc._it,lc._t||tab)},650);
+      return;
+    }
+    activate();
+  }
   else if(k==='Escape'||k==='Backspace'||k==='GoBack'){ev.preventDefault();goBack()}
   else if(k==='ContextMenu'||k==='F10'||k==='Menu'){ev.preventDefault();openMenu()}
+},false);
+
+document.addEventListener('keyup',function(ev){
+  var k=keyName(ev);
+  if(!(k==='Enter'||k===' '||k==='NumpadEnter'||k==='DPAD_CENTER'))return;
+  if(lpKey===null)return;
+  clearTimeout(lpTimer);
+  var fired=lpFired;lpKey=null;lpFired=false;
+  if(fired)return;                       // the long press already did its job: no click as well
+  if(!$('browse').classList.contains('on'))return;
+  if($('menu').classList.contains('on')||$('epg').classList.contains('on')||$('acct').classList.contains('on'))return;
+  activate();
 },false);
 
 /* ---------- browse ---------- */
@@ -1716,12 +1758,13 @@ document.addEventListener('mousemove',function(){if($('player').classList.contai
 
 /* ---------- toast ---------- */
 var toastTimer=null,toastFn=null;
-function toast(msg,fn){
+function toast(msg,fn,noFocus){
   $('toastMsg').textContent=msg;toastFn=fn||null;
   $('toastBtn').style.display=fn?'':'none';
   $('toast').classList.add('on');
   clearTimeout(toastTimer);
   toastTimer=setTimeout(function(){closeToast()},fn?15000:6000);
+  if(noFocus)return;                       // keep the remote where the user is, e.g. on a card
   var b=fn?$('toastBtn'):$('toastX');
   try{b.focus()}catch(e){}
 }
