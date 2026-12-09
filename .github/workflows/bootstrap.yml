@@ -24,9 +24,10 @@ jobs:
         run: |
           set -e
           cat patch/q1.b64 patch/q2.b64 patch/q3.b64 patch/q4.b64 patch/q5.b64 patch/q6.b64 | base64 -d | gunzip > /tmp/p.diff
-          wc -c /tmp/p.diff
+          base64 -d < p2.b64 | gunzip > /tmp/p2.diff
+          wc -c /tmp/p.diff /tmp/p2.diff
           git clone --depth 1 -b main https://github.com/mohamedgipril1792022-code/shashti-tv.git /tmp/src
-          cd /tmp/src && git apply --whitespace=nowarn /tmp/p.diff
+          cd /tmp/src && git apply --whitespace=nowarn /tmp/p.diff && git apply --whitespace=nowarn /tmp/p2.diff
           cd "$GITHUB_WORKSPACE"
           mkdir -p app web
           cp -r /tmp/src/android/iptvapp/. app/
@@ -55,7 +56,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: iptv-app1
-          name: IPTV app 1
+          name: IPTV app ${{ github.run_number }}
+          body: "code=${{ github.run_number }}"
           prerelease: true
           make_latest: false
           files: app/build/outputs/apk/release/*.apk
