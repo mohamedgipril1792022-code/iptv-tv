@@ -81,6 +81,10 @@ public class PlayerActivity extends Activity {
         itemKey = in.getStringExtra("key") == null ? "" : in.getStringExtra("key");
         prefs = getSharedPreferences("iptv", MODE_PRIVATE);
         aspect = prefs.getInt("aspect", 0);
+        if (prefs.getInt("aspectV", 0) < 2) {
+            if (aspect == 1) aspect = 0;   // old «ملء الشاشة» is the new default, same zoom
+            prefs.edit().putInt("aspect", aspect).putInt("aspectV", 2).apply();
+        }
         bufMode = prefs.getInt("buf", 0);
 
         FrameLayout root = new FrameLayout(this);
@@ -654,19 +658,19 @@ public class PlayerActivity extends Activity {
 
     private int resizeModeFor(int a) {
         switch (a) {
-            case 1: return AspectRatioFrameLayout.RESIZE_MODE_ZOOM;   // fill the screen, crop edges
+            case 1: return AspectRatioFrameLayout.RESIZE_MODE_FIT;    // original ratio, bars if needed
             case 2: return AspectRatioFrameLayout.RESIZE_MODE_FILL;   // stretch to fill
             case 3: return AspectRatioFrameLayout.RESIZE_MODE_FIXED_WIDTH; // zoom on width
-            default: return AspectRatioFrameLayout.RESIZE_MODE_FIT;   // original
+            default: return AspectRatioFrameLayout.RESIZE_MODE_ZOOM;  // default: fill the screen, crop the overflow
         }
     }
 
     private String aspectName(int a) {
         switch (a) {
-            case 1: return "ملء الشاشة";
+            case 1: return "أصلي — بدون قص";
             case 2: return "تمديد";
             case 3: return "تكبير";
-            default: return "أصلي";
+            default: return "تلقائي — يملا الشاشة";
         }
     }
 
