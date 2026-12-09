@@ -47,6 +47,10 @@ public class PlayerActivity extends Activity {
     private LinearLayout errBox;
     private Button webBtn;
     private boolean statsOn = false, guideShown = false;
+    private String itemKey = "";   // the web page's key for this item, so progress can be saved on exit
+    private boolean reported = false;
+    private long showTargetUntil = 0;
+    private boolean startChecked = false;   // keep showing the seek target until the player catches up
     private long dropped = 0, bandwidth = 0;
     private String url = "", title = "", guide = "";
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -71,6 +75,7 @@ public class PlayerActivity extends Activity {
         url = in.getStringExtra("url") == null ? "" : in.getStringExtra("url");
         title = in.getStringExtra("title") == null ? "" : in.getStringExtra("title");
         guide = in.getStringExtra("guide") == null ? "" : in.getStringExtra("guide");
+        itemKey = in.getStringExtra("key") == null ? "" : in.getStringExtra("key");
         prefs = getSharedPreferences("iptv", MODE_PRIVATE);
         aspect = prefs.getInt("aspect", 0);
         bufMode = prefs.getInt("buf", 0);
@@ -202,6 +207,17 @@ public class PlayerActivity extends Activity {
             @Override public void onIsPlayingChanged(boolean playing) { keepAwake(playing); }
             @Override public void onPlaybackStateChanged(int st) {
                 if (st == Player.STATE_READY) {
+                    if (!startChecked) {
+                        startChecked = true;
+                        // a saved point at/after the end of this stream belongs to something else: start clean
+                        long d0 = 0, p0 = 0;
+                        try { d0 = player.getDuration(); } catch (Exception ignored) { }
+                        try { p0 = player.getCurrentPosition(); } catch (Exception ignored) { }
+                        if (d0 > 0 && p0 > d0 - 15000) {
+                            try { player.seekTo(0); } catch (Exception ignored) { }
+                            seekTarget = 0;
+                        }
+                    }
                     errBox.setVisibility(View.GONE);
                     barOn(!guideShown);
                 }
@@ -282,8 +298,11 @@ public class PlayerActivity extends Activity {
         try { pos = player.getCurrentPosition(); } catch (Exception ignored) { }
         try { dur = player.getDuration(); } catch (Exception ignored) { }
         try { live = player.isCurrentMediaItemLive(); } catch (Exception ignored) { }
-        barTime.setText(clock(pos) + (live || dur <= 0 ? "  •  مباشر" : " / " + clock(dur)));
-        if (dur > 0) barSeek.setProgress((int) Math.min(1000, pos * 1000 / dur));
+        // while seeking, show where the remote is taking us, not the position the player still reports
+        boolean seeking = seekDir != 0 || System.currentTimeMillis() < showTargetUntil;
+        long shown = seeking ? Math.max(0, seekTarget) : pos;
+        barTime.setText(clock(shown) + (live || dur <= 0 ? "  •  مباشر" : " / " + clock(dur)));
+        if (dur > 0) barSeek.setProgress((int) Math.min(1000, shown * 1000 / dur));
     }
 
     private final Runnable barTick = new Runnable() {
@@ -295,7 +314,10 @@ public class PlayerActivity extends Activity {
 
     private void jump(long deltaMs) {
         if (player == null) return;
-        try { player.seekTo(Math.max(0, player.getCurrentPosition() + deltaMs)); } catch (Exception ignored) { }
+        long pos = 0;
+        try { pos = player.getCurrentPosition(); } catch (Exception ignored) { }
+        seekTarget = Math.max(0, pos + deltaMs);
+        applySeekTarget();
         barOn(false);
     }
 
@@ -616,8 +638,9 @@ public class PlayerActivity extends Activity {
         seekTarget = player.getCurrentPosition() + dir * 10000L;
         seekHoldFrom = System.currentTimeMillis();
         applySeekTarget();
+        tickBar();
         ui.removeCallbacks(seekTick);
-        ui.postDelayed(seekTick, 500);
+        ui.postDelayed(seekTick, 220);
     }
 
     private void applySeekTarget() {
@@ -629,7 +652,9 @@ public class PlayerActivity extends Activity {
         long t = Math.max(0, seekTarget);
         if (!live && dur > 0 && t > dur - 1500) t = Math.max(0, dur - 1500);
         seekTarget = t;
+        showTargetUntil = System.currentTimeMillis() + 1200;
         try { player.seekTo(t); } catch (Exception ignored) { }
+        tickBar();
         barOn(false);
     }
 
@@ -637,17 +662,24 @@ public class PlayerActivity extends Activity {
         @Override public void run() {
             if (seekDir == 0 || player == null) return;
             long held = System.currentTimeMillis() - seekHoldFrom;
-            if (held > 20000) { endSeek(); return; }
-            long step = held > 5000 ? 8000 : (held > 2500 ? 6000 : 4000);
+            if (held > 30000) { endSeek(); return; }
+            // the longer he holds the arrow, the faster it scrubs
+            long step;
+            if (held > 5000) step = 180000;
+            else if (held > 3000) step = 90000;
+            else if (held > 1500) step = 40000;
+            else if (held > 600) step = 15000;
+            else step = 5000;
             seekTarget += seekDir * step;
             applySeekTarget();
-            ui.postDelayed(this, held > 5000 ? 180 : 260);
+            ui.postDelayed(this, 130);
         }
     };
 
     private void endSeek() {
         if (seekDir == 0) return;
         seekDir = 0;
+        showTargetUntil = System.currentTimeMillis() + 1200;
         ui.removeCallbacks(seekTick);
         ui.removeCallbacks(barOff);
         ui.postDelayed(barOff, 2500);
@@ -661,8 +693,25 @@ public class PlayerActivity extends Activity {
             ui.postDelayed(barOff, 3000);
             return;
         }
-        setResult(RESULT_OK, new Intent());
+        reportPosition();
         finish();
+    }
+
+    /** hands the position back to the web page so "continue watching" gets the real stopping point */
+    private void reportPosition() {
+        if (isFinishing() && reported) return;
+        long pos = 0, dur = 0;
+        try { if (player != null) pos = player.getCurrentPosition(); } catch (Exception ignored) { }
+        try { if (player != null) dur = player.getDuration(); } catch (Exception ignored) { }
+        reported = true;
+        try {
+            Intent out = new Intent();
+            out.putExtra("key", itemKey);
+            out.putExtra("title", title);
+            out.putExtra("pos", pos);
+            out.putExtra("dur", dur);
+            setResult(RESULT_OK, out);
+        } catch (Exception ignored) { }
     }
 
     /** keeps the screen on while something is actually playing, so the TV box screensaver never kicks in */
@@ -677,6 +726,7 @@ public class PlayerActivity extends Activity {
 
     @Override protected void onStop() {
         super.onStop();
+        reportPosition();
         keepAwake(false);
         if (player != null) player.pause();
     }

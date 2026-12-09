@@ -379,7 +379,11 @@ function show(id){['login','browse','player'].forEach(function(x){$(x).classList
   if(id!=='player')stopVideo()}
 function num(n){return n==null?'':String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',')}
 function fmt(t){t=Math.max(0,Math.floor(t||0));var m=Math.floor(t/60),s=t%60;return m+':'+(s<10?'0':'')+s}
-function key(it){return tab+'|'+(it.stream_id||it.series_id||it.id||it.url)}
+function key(it){
+  if(!it)return '';
+  if(it._ep)return tab+'|ep'+it.series_id+':'+it.season+':'+it.episode;
+  return tab+'|'+(it.stream_id||it.series_id||it.id||it.url);
+}
 function b64(s){if(!s)return '';var t=String(s);try{t=atob(t.replace(/\s+/g,''))}catch(e){return String(s)}
   try{return decodeURIComponent(escape(t))}catch(e){return t}}
 function hhmm(ts){if(!ts)return '--:--';var d=new Date(ts*1000);if(isNaN(d.getTime()))return '--:--';
@@ -862,7 +866,7 @@ function openSeries(it){
       card.appendChild(ph);card.appendChild(el('div','cap','م'+e.season+' • '+e.title));
       card.onclick=function(){
         var u=creds.server+'/series/'+encodeURIComponent(creds.user)+'/'+encodeURIComponent(creds.pass)+'/'+e.id+'.'+e.ext;
-        play(u,'م'+e.season+' • '+e.title,null);
+        play(u,'م'+e.season+' • '+e.title,{_ep:true,series_id:it.series_id,season:e.season,episode:e.episode,id:e.id,name:'م'+e.season+' • '+e.title,stream_icon:posterOf(it)});
       };
       grid.appendChild(card);
     });
@@ -954,7 +958,7 @@ function candidates(url,alts){
 function nativePlay(url,title,it){
   if(!(window.Android&&Android.playNative)||window.__forceWeb)return false;
   var pos=0;
-  try{pos=Math.round((resumeAt(it)||0)*1000)}catch(e){}
+  try{if(tab!=='live')pos=Math.round((resumeAt(it)||0)*1000)}catch(e){}
   var g='';
   try{
     var sid=(it&&(it.stream_id!=null?it.stream_id:it.id));
@@ -968,13 +972,27 @@ function nativePlay(url,title,it){
     }
   }catch(e){}
   try{
-    if(Android.playNative2)Android.playNative2(String(url||''),String(title||''),pos,g);
+    if(Android.playNative3)Android.playNative3(String(url||''),String(title||''),pos,g,String(key(it)||''));
+    else if(Android.playNative2)Android.playNative2(String(url||''),String(title||''),pos,g);
     else if(Android.playNativeAt)Android.playNativeAt(String(url||''),String(title||''),pos);
     else Android.playNative(String(url||''),String(title||''));
     return true;
   }catch(e){return false}
 }
 window.iptvPlayerClosed=function(){show('browse');renderRows();renderGrid()};
+/* the native player hands its stopping point back here, so "continue watching" is real */
+window.iptvProgress=function(k,title,pos,dur){
+  try{
+    if(!k||!(dur>0))return;
+    var sec=(Number(pos)||0)/1000,dsec=(Number(dur)||0)/1000;
+    var c=cont().filter(function(x){return x.k!==k});
+    if(dsec-sec<20||sec<15){kvSet('iptv-cont',c.slice(0,40));return}
+    var it=null,list=items(),i;
+    for(i=0;i<list.length;i++){if(key(list[i])===k){it=list[i];break}}
+    c.unshift({k:k,n:title||(it?(it.name||it.title||''):''),p:it?posterOf(it):'',t:tab,pos:sec,d:dsec,at:Date.now()});
+    kvSet('iptv-cont',c.slice(0,40));
+  }catch(e){}
+};
 window.iptvPlayerFallback=function(u,t){
   window.__forceWeb=true;
   try{play(u,t,null,[],null)}finally{setTimeout(function(){window.__forceWeb=false},300)}

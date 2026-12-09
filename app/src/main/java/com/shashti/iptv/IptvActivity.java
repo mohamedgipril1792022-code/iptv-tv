@@ -72,6 +72,16 @@ public class IptvActivity extends Activity {
                     + org.json.JSONObject.quote(u == null ? "" : u) + ","
                     + org.json.JSONObject.quote(t == null ? "" : t) + ")", null));
         } else {
+            final String k = data == null ? null : data.getStringExtra("key");
+            final String ttl = data == null ? null : data.getStringExtra("title");
+            final long p = data == null ? 0 : data.getLongExtra("pos", 0);
+            final long d = data == null ? 0 : data.getLongExtra("dur", 0);
+            if (k != null && !k.isEmpty() && d > 0) {
+                web.post(() -> web.evaluateJavascript("window.iptvProgress&&window.iptvProgress("
+                        + org.json.JSONObject.quote(k) + ","
+                        + org.json.JSONObject.quote(ttl == null ? "" : ttl) + ","
+                        + p + "," + d + ")", null));
+            }
             web.post(() -> web.evaluateJavascript("window.iptvPlayerClosed&&window.iptvPlayerClosed()", null));
         }
     }
@@ -106,6 +116,19 @@ public class IptvActivity extends Activity {
                     i.putExtra("url", url == null ? "" : url);
                     i.putExtra("title", title == null ? "" : title);
                     i.putExtra("guide", guide == null ? "" : guide);
+                    i.putExtra("pos", (long) posMs);
+                    startActivityForResult(i, 77);
+                } catch (Exception e) { toast("مش عارف يفتح المشغل الأصلي"); }
+            });
+        }
+        @JavascriptInterface public void playNative3(final String url, final String title, final double posMs, final String guide, final String key) {
+            runOnUiThread(() -> {
+                try {
+                    android.content.Intent i = new android.content.Intent(IptvActivity.this, PlayerActivity.class);
+                    i.putExtra("url", url == null ? "" : url);
+                    i.putExtra("title", title == null ? "" : title);
+                    i.putExtra("guide", guide == null ? "" : guide);
+                    i.putExtra("key", key == null ? "" : key);
                     i.putExtra("pos", (long) posMs);
                     startActivityForResult(i, 77);
                 } catch (Exception e) { toast("مش عارف يفتح المشغل الأصلي"); }
