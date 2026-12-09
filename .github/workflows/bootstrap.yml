@@ -1,0 +1,63 @@
+name: bootstrap
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/bootstrap.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Assemble the standalone project
+        run: |
+          set -e
+          cat patch/q1.b64 patch/q2.b64 patch/q3.b64 patch/q4.b64 patch/q5.b64 patch/q6.b64 | base64 -d | gunzip > /tmp/p.diff
+          wc -c /tmp/p.diff
+          git clone --depth 1 -b main https://github.com/mohamedgipril1792022-code/shashti-tv.git /tmp/src
+          cd /tmp/src && git apply --whitespace=nowarn /tmp/p.diff
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p app web
+          cp -r /tmp/src/android/iptvapp/. app/
+          cp /tmp/src/android/app/shashti.keystore app/shashti.keystore
+          cp /tmp/src/web/iptv.html web/iptv.html
+          sed -i 's#"${rootDir}/../web"#"${rootDir}/web"#' app/build.gradle
+          grep -n 'rootDir' app/build.gradle
+          printf "plugins { id 'com.android.application' version '8.5.2' apply false }\n" > build.gradle
+          printf "pluginManagement {\n    repositories { google(); mavenCentral(); gradlePluginPortal() }\n}\ndependencyResolutionManagement {\n    repositories { google(); mavenCentral(); maven { url 'https://maven.mozilla.org/maven2/' } }\n}\nrootProject.name = \"IptvTV\"\ninclude ':app'\n" > settings.gradle
+          printf "android.useAndroidX=true\norg.gradle.jvmargs=-Xmx2g\nandroid.suppressUnsupportedCompileSdk=35\n" > gradle.properties
+          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" app/build.gradle
+          sed -i "s/versionName '[0-9.]*'/versionName '1.${{ github.run_number }}'/" app/build.gradle
+          grep -E 'versionCode|versionName' app/build.gradle
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Standalone IPTV app: sources, gradle project, signing key" || true
+          git push
+      - name: Bundle hls.js
+        run: |
+          curl -sSL --max-time 90 -o web/hls.min.js https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js
+          wc -c web/hls.min.js
+      - name: Build APK
+        run: gradle :app:assembleRelease --no-daemon
+      - name: Publish
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: iptv-app1
+          name: IPTV app 1
+          prerelease: true
+          make_latest: false
+          files: app/build/outputs/apk/release/*.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
