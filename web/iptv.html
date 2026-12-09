@@ -320,6 +320,7 @@ body.phone #epg .sheet{max-height:86vh}
   <div class="pbar" id="pbar">
     <button id="back">◀ رجوع</button>
     <div class="title" id="ptitle"></div>
+    <div class="t" id="pweb" style="display:none">مشغل الويب</div>
     <div class="t" id="ptime">0:00</div>
     <button id="pp">⏯</button>
     <button id="b10">⏪ ١٠</button>
@@ -834,8 +835,8 @@ function openMenu(){
   }
   addMenu('الحسابات (تبديل/إضافة)',function(){closeMenu();openAccts()});
   addMenu('اختبار سرعة السيرفرات',function(){closeMenu();speedTest()});
-  addMenu(window.Android&&Android.playNative?'تشغيل على مشغل الويب بدل الأصلي':'المشغل: الويب فقط',function(){closeMenu();
-    window.__forceWeb=!window.__forceWeb;toast(window.__forceWeb?'هيشتغل على مشغل الويب':'هيشتغل على المشغل الأصلي (ExoPlayer)')});
+  addMenu(window.Android&&Android.playNative?(webForced()?'تشغيل على المشغل الأصلي (ExoPlayer)':'تشغيل على مشغل الويب'):'المشغل: الويب فقط',function(){closeMenu();
+    kvSet('iptv-web',!webForced());toast(webForced()?'هيشتغل على مشغل الويب':'هيشتغل على المشغل الأصلي (ExoPlayer)')});
   addMenu('التنبيهات ('+rems().filter(function(x){return !x.fired&&x.st>Math.floor(Date.now()/1000)-600}).length+')',function(){closeMenu();openRems()});
   addMenu('تحقق من وجود تحديث',function(){closeMenu();
     try{if(window.Android&&Android.checkUpdate){Android.checkUpdate();toast('بيفحص التحديث…')}else toast('مش متاح')}catch(e){}});
@@ -986,8 +987,9 @@ function candidates(url,alts){
   (alts||[]).forEach(function(a){add(a,'native');if(window.Hls&&/\.m3u8(\?|$)/i.test(a))add(a,'hls')});
   return out;
 }
+function webForced(){try{return kvGet('iptv-web',false)===true}catch(e){return false}}
 function nativePlay(url,title,it){
-  if(!(window.Android&&Android.playNative)||window.__forceWeb)return false;
+  if(!(window.Android&&Android.playNative)||window.__forceWeb||webForced())return false;
   var pos=0;
   try{if(tab!=='live')pos=Math.round((resumeAt(it)||0)*1000)}catch(e){}
   var g='';
@@ -1030,7 +1032,7 @@ window.iptvPlayerFallback=function(u,t){
 };
 function play(url,title,it,alts,ch){
   if(nativePlay(url,title,it))return;
-  show('player');$('ptitle').textContent=title||'';barOn();
+  show('player');$('ptitle').textContent=title||'';try{$('pweb').style.display=''}catch(e){}barOn();
   var pgc=ch||(tab==='live'?it:null);
   if(pgc&&creds&&creds.kind!=='m3u')setTimeout(function(){pepgStart(pgc)},400);
   var v=$('v');
