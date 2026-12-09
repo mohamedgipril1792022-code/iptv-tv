@@ -8,8 +8,8 @@ android {
         applicationId 'com.shashti.iptv'
         minSdk 21
         targetSdk 34
-        versionCode 3
-        versionName '1.3'
+        versionCode 4
+        versionName '1.4'
     }
     signingConfigs {
         shashti {
@@ -31,6 +31,7 @@ android {
 
 dependencies {
     implementation 'androidx.webkit:webkit:1.11.0'
+    implementation 'androidx.core:core:1.13.1'
     // the native player: ExoPlayer/Media3 (HLS + progressive), used as the main player
     implementation 'androidx.media3:media3-exoplayer:1.4.1'
     implementation 'androidx.media3:media3-exoplayer-hls:1.4.1'
