@@ -62,6 +62,11 @@ public class IptvActivity extends Activity {
         runOnUiThread(() -> android.widget.Toast.makeText(IptvActivity.this, m, android.widget.Toast.LENGTH_SHORT).show());
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        try { Updater.check(this); } catch (Exception ignored) { }
+    }
+
     @Override protected void onActivityResult(int req, int res, android.content.Intent data) {
         super.onActivityResult(req, res, data);
         if (req != 77 || web == null) return;
@@ -144,6 +149,9 @@ public class IptvActivity extends Activity {
                     startActivityForResult(i, 77);
                 } catch (Exception e) { toast("مش عارف يفتح المشغل الأصلي"); }
             });
+        }
+        @JavascriptInterface public void checkUpdate() {
+            runOnUiThread(() -> Updater.checkNow(IptvActivity.this));
         }
         @JavascriptInterface public void iptvExit() { runOnUiThread(IptvActivity.this::finish); }
         private java.io.File backupFile() {

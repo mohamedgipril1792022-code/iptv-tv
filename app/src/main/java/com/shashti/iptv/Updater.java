@@ -24,13 +24,13 @@ import java.util.regex.Pattern;
  */
 public final class Updater {
     private static final String API = "https://api.github.com/repos/mohamedgipril1792022-code/iptv-tv/releases";
-    private static final long DAY = 24L * 60 * 60 * 1000L;
+    private static final long EVERY = 30L * 60 * 1000L;   // look again at most this often
 
     private Updater() { }
 
     public static void check(final Activity act) {
         final SharedPreferences p = act.getSharedPreferences("iptv", Activity.MODE_PRIVATE);
-        if (System.currentTimeMillis() - p.getLong("upd_at", 0) < DAY) return;
+        if (System.currentTimeMillis() - p.getLong("upd_at", 0) < EVERY) return;
         final Handler ui = new Handler(Looper.getMainLooper());
         new Thread(() -> {
             String json = null;
@@ -41,6 +41,33 @@ public final class Updater {
             final int remote = codeFrom(json);
             if (apk == null || remote <= 0 || remote <= myCode(act)) return;
             ui.post(() -> ask(act, apk, remote));
+        }).start();
+    }
+
+    /** the manual "check for update" entry: ignores the timer */
+    public static void checkNow(final Activity act) {
+        final SharedPreferences p = act.getSharedPreferences("iptv", Activity.MODE_PRIVATE);
+        p.edit().putLong("upd_at", 0).apply();
+        final Handler ui = new Handler(Looper.getMainLooper());
+        new Thread(() -> {
+            String json = null;
+            try { json = get(API); } catch (Exception ignored) { }
+            if (json == null || json.isEmpty()) {
+                ui.post(() -> android.widget.Toast.makeText(act, "مش قادر يوصل لجيت هَب", android.widget.Toast.LENGTH_SHORT).show());
+                return;
+            }
+            p.edit().putLong("upd_at", System.currentTimeMillis()).apply();
+            final String apk = firstApk(json);
+            final int remote = codeFrom(json);
+            final int mine = myCode(act);
+            ui.post(() -> {
+                if (apk == null || remote <= 0) return;
+                if (remote <= mine) {
+                    android.widget.Toast.makeText(act, "إنت على آخر نسخة (" + mine + ")", android.widget.Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                ask(act, apk, remote);
+            });
         }).start();
     }
 
