@@ -413,7 +413,6 @@ body.phone #epg .sheet{max-height:86vh}
 <div class="screen" id="browse">
   <header>
     <button class="hbtn" id="bback">←</button>
-    <button class="hbtn" id="menu2">☰</button>
     <div class="brand">IPTV</div>
     <nav id="nav">
       <button class="nb on" id="nbHome">الرئيسية</button>
@@ -629,7 +628,7 @@ function keyName(ev){
   return ({37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',13:'Enter',8:'Backspace',27:'Escape',
     32:' ',4:'GoBack',23:'DPAD_CENTER',19:'Pause',415:'Play',82:'Menu',93:'ContextMenu'})[c]||k;
 }
-var lastBody=null,hdrIds=['bback','bsearch','bmenu','menu2','bcats'];
+var lastBody=null,hdrIds=['bback','bsearch','bmenu','bcats'];
 function hdrEls(){return hdrIds.map(function(i){return $(i)}).filter(function(e){return e&&e.offsetParent!==null})}
 function inHdr(e){return !!e&&hdrIds.indexOf(e.id)>=0}
 function navMove(dx,dy){
@@ -1025,6 +1024,55 @@ function focusFirstCard(){
   var first=document.querySelector('#grid .card');
   if(first){first.focus();try{first.scrollIntoView({block:'nearest'})}catch(e){}}
 }
+/* ---------- Arabic text helpers: search, section language, episode folding ---------- */
+function normAr(v){
+  var s=String(v==null?'':v);
+  s=s.replace(/[\u064B-\u0652\u0670\u0640]/g,'');      // tashkeel + tatweel
+  s=s.replace(/[\u0622\u0623\u0625\u0671]/g,'\u0627'); // آ أ إ ٱ -> ا
+  s=s.replace(/\u0649/g,'\u064A');                        // ى -> ي
+  s=s.replace(/\u0629/g,'\u0647');                        // ة -> ه
+  s=s.replace(/[^\w\u0600-\u06FF]+/g,' ');
+  return s.replace(/^\s+|\s+$/g,'').toLowerCase();
+}
+var AR_RE=/[\u0600-\u06FF]/,LA_RE=/[A-Za-z]/;
+function catLang(n){
+  var v=String(n||'');
+  if(/عربي|عربية|مصري|مصرية/.test(v))return 'ar';
+  if(/أجنبي|اجنبي|أجنبية|اجنبية|إنجليزي|انجليزي|هندي|هندية|تركي|تركية|كوري|كورية|فرنسي|فرنسية|أمريكي|امريكي|لاتيني|ياباني|صيني|مدبلج/.test(v))return 'fo';
+  return '';
+}
+function langOk(it,catName){
+  var L=catLang(catName);if(!L)return true;
+  var t=String(it.name||it.title||'');
+  var ar=AR_RE.test(t),la=LA_RE.test(t);
+  if(L==='ar')return !(la&&!ar);
+  return !(ar&&!la);
+}
+function epBase(n){
+  var v=String(n||'');
+  var m=v.match(/^(.*?)[\s\-–—_:.]*(?:S\d{1,2}\s*[Ee]\d{1,3}|[Ee]\d{1,3}|الحلقة\s*\d+|حلقة\s*\d+|\d{1,3}\s*حلقة)\s*$/);
+  return m&&m[1]?m[1].replace(/[\s\-–—_:.]+$/,''):'';
+}
+/* a provider can list every episode as its own "series"; show the real series once */
+function foldEpisodes(list,t){
+  t=t||tab;
+  if(t!=='series')return list;
+  var real={};
+  list.forEach(function(it){var b=epBase(it.name||it.title||'');if(!b)real[normAr(it.name||it.title||'')]=1});
+  var keys=Object.keys(real);
+  if(!keys.length)return list;
+  return list.filter(function(it){
+    var n=it.name||it.title||'',b=epBase(n);
+    if(!b)return true;
+    var bn=normAr(b);
+    if(!real[bn])return true;   // nothing better to open: keep it reachable
+    return false;               // the real series card is already in the list
+  });
+}
+function catNameOf(cid){
+  var out='';(cats[tab]||[]).forEach(function(c){if(String(c.category_id)===String(cid))out=c.category_name||''});
+  return out;
+}
 function currentList(){
   var list=items().slice();
   if(cat==='__fav'){var f=favs();list=list.filter(function(it){return f[key(it)]})}
@@ -1035,10 +1083,13 @@ function currentList(){
   else if(cat==='__new'){
     list=list.slice().sort(function(a,b){return (Number(b.added)||0)-(Number(a.added)||0)}).slice(0,60);
   }
-  else if(cat!=null&&cat!=='__all'){list=list.filter(function(it){return String(it.category_id)===String(cat)})}
-  if(query){var qq=query.toLowerCase();list=list.filter(function(it){
-    return String(it.name||it.title||'').toLowerCase().indexOf(qq)>=0})}
-  return list;
+  else if(cat!=null&&cat!=='__all'){
+    var cn=catNameOf(cat);
+    list=list.filter(function(it){return String(it.category_id)===String(cat)&&langOk(it,cn)});
+  }
+  if(query){var qq=normAr(query);list=list.filter(function(it){
+    return normAr(it.name||it.title||'').indexOf(qq)>=0})}
+  return foldEpisodes(list);
 }
 function posterOf(it){return it.stream_icon||it.cover||it.movie_image||''}
 function ratingOf(it){var r=it.rating||it.rating_5based||'';r=String(r||'');if(!r||r==='0'||r==='0.0')return '';var n=parseFloat(r);if(isNaN(n))return '';return (n>10?Math.round(n):n).toString().slice(0,4)}
@@ -1255,7 +1306,8 @@ function renderHome(){
     list.forEach(function(it){var c=String(it.category_id==null?'':it.category_id);(byCat[c]=byCat[c]||[]).push(it)});
     Object.keys(byCat).forEach(function(c){byCat[c].sort(function(a,b){return addedTs(b)-addedTs(a)})});
     cs.forEach(function(c){
-      var arr=byCat[String(c.category_id)]||[];
+      var arr=(byCat[String(c.category_id)]||[]).filter(function(it){return langOk(it,c.category_name||'')});
+      arr=foldEpisodes(arr,t);
       if(!arr.length)return;
       made++;
       var row=el('div','hrow');
