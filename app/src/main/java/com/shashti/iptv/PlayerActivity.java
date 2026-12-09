@@ -253,7 +253,7 @@ public class PlayerActivity extends Activity {
         player.addListener(new Player.Listener() {
             @Override public void onVideoSizeChanged(VideoSize s) { applyAspect(); }
             @Override public void onTracksChanged(Tracks t) { updateQualityPill(); }
-            @Override public void onPlayerError(PlaybackException e) { showError(e); }
+            @Override public void onPlayerError(PlaybackException e) { if (retryAlt(e)) return; showError(e); }
             @Override public void onIsPlayingChanged(boolean playing) { keepAwake(playing); }
             @Override public void onPlaybackStateChanged(int st) {
                 if (st == Player.STATE_READY) {
@@ -276,6 +276,7 @@ public class PlayerActivity extends Activity {
         });
 
         long startPos = in.getLongExtra("pos", 0);
+        altTry = 0;
         try {
             MediaItem item = MediaItem.fromUri(url);
             player.setMediaItem(item);
@@ -457,10 +458,70 @@ public class PlayerActivity extends Activity {
         return "--";
     }
 
+    /* A live provider can refuse one container and serve the other (m3u8 vs ts).
+       Try the alternate form of the same channel before giving up, and say which
+       HTTP status the server answered with so a provider block is easy to spot. */
+    private int altTry = 0;
+
+    private String altUrlFor(String u, int n) {
+        if (u == null || n <= 0 || u.indexOf("/live/") < 0) return null;
+        String base = u, qs = "";
+        int q = base.indexOf('?');
+        if (q >= 0) { qs = base.substring(q); base = base.substring(0, q); }
+        if (n == 1) {
+            if (base.endsWith(".m3u8")) return base.substring(0, base.length() - 5) + ".ts" + qs;
+            if (base.endsWith(".ts")) return base.substring(0, base.length() - 3) + ".m3u8" + qs;
+            return base + ".ts" + qs;
+        }
+        if (n == 2) {
+            int dot = base.lastIndexOf('.');
+            int slash = base.lastIndexOf('/');
+            if (dot > slash) return base.substring(0, dot) + qs;
+        }
+        return null;
+    }
+
+    private int httpStatusOf(Throwable t) {
+        int guard = 0;
+        while (t != null && guard++ < 12) {
+            if (t instanceof androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) {
+                return ((androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) t).responseCode;
+            }
+            t = t.getCause();
+        }
+        return 0;
+    }
+
+    private boolean retryAlt(PlaybackException e) {
+        if (e == null) return false;
+        int code = e.getErrorCode();
+        if (code != PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
+                && code != PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND
+                && code != PlaybackException.ERROR_CODE_IO_UNSPECIFIED) return false;
+        if (altTry >= 2) return false;
+        String cur = url;
+        try {
+            MediaItem mi = player.getCurrentMediaItem();
+            if (mi != null && mi.localConfiguration != null) cur = mi.localConfiguration.uri.toString();
+        } catch (Exception ignored) { }
+        String next = altUrlFor(cur, altTry + 1);
+        if (next == null || next.equals(cur)) return false;
+        altTry++;
+        try {
+            player.setMediaItem(MediaItem.fromUri(next));
+            player.setPlayWhenReady(true);
+            player.prepare();
+            return true;
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
     private void showError(PlaybackException e) {
         errBox.setVisibility(View.VISIBLE);
         bar.setVisibility(View.GONE);
-        String why = e == null ? "" : ("\n" + e.getErrorCodeName());
+        int hs = httpStatusOf(e);
+        String why = e == null ? "" : ("\n" + e.getErrorCodeName() + (hs > 0 ? ("  \u2022  HTTP " + hs) : ""));
         err.setText("مش عارف يشغّل القناة على المشغل الأصلي" + why);
         try { webBtn.requestFocus(); } catch (Exception ignored) { }
     }
