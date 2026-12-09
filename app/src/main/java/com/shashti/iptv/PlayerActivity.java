@@ -120,6 +120,8 @@ public class PlayerActivity extends Activity {
         bar.addView(qualityPill);
         bar.addView(pill("المقاس", v -> openSettings()));
         bar.addView(pill("\uD83D\uDD0A الصوت", v -> toggleVol()));
+        sleepPill = pill("\u23F1 النوم", v -> cycleSleep());
+        bar.addView(sleepPill);
 
         barTime = new TextView(this);
         barTime.setTextColor(0xFFD5DBE1);
@@ -516,6 +518,30 @@ public class PlayerActivity extends Activity {
         } catch (Exception ex) {
             return false;
         }
+    }
+
+    /* ---------- sleep timer: cycle 15/30/45/60/90 minutes, then stop ---------- */
+    private TextView sleepPill = null;
+    private int sleepMin = 0;
+    private final Runnable sleepFire = () -> {
+        sleepMin = 0;
+        try { if (player != null) player.pause(); } catch (Exception ignored) { }
+        if (sleepPill != null) sleepPill.setText("\u23F1 النوم");
+        try {
+            android.widget.Toast.makeText(this, "مؤقت النوم خلص", android.widget.Toast.LENGTH_LONG).show();
+        } catch (Exception ignored) { }
+        try { setResult(RESULT_OK, new Intent()); finish(); } catch (Exception ignored) { }
+    };
+
+    private void cycleSleep() {
+        int[] steps = {0, 15, 30, 45, 60, 90};
+        int i = 0;
+        for (int k = 0; k < steps.length; k++) if (steps[k] == sleepMin) { i = k; break; }
+        sleepMin = steps[(i + 1) % steps.length];
+        ui.removeCallbacks(sleepFire);
+        if (sleepMin > 0) ui.postDelayed(sleepFire, sleepMin * 60000L);
+        if (sleepPill != null) sleepPill.setText(sleepMin > 0 ? ("\u23F1 " + sleepMin + " د") : "\u23F1 النوم");
+        barOn(false);
     }
 
     private void showError(PlaybackException e) {

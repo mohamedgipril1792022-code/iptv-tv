@@ -1041,8 +1041,22 @@ function catLang(n){
   if(/أجنبي|اجنبي|أجنبية|اجنبية|إنجليزي|انجليزي|هندي|هندية|تركي|تركية|كوري|كورية|فرنسي|فرنسية|أمريكي|امريكي|لاتيني|ياباني|صيني|مدبلج/.test(v))return 'fo';
   return '';
 }
+/* Turkish titles come with Latin letters, so a script test cannot see them.
+   The provider's Turkish section wins; otherwise this list keeps them out of the other sections. */
+var TR_TITLES=['حريم السلطان','قيامة عثمان','وادي الذئاب','العشق الممنوع','سنوات الضياع','لعبة القدر','قلوب منتصف الليل',
+ 'حب أعمى','عروس إسطنبول','بنتي','زهرة الجنوب','الأمانة','أمينة','كوت العمارة','علي رضا','المؤسس عثمان',
+ 'قيامة أرطغرل','حكايتنا','سجين الحب','عالم سري','الحفرة','الطبيب المعجزة','كل شيء عن الحب',
+ 'أنت أطرق بابي','زواج بالإكراه','دموع الجنة','قلب الأسد','أرض العشاق','حكاية جزيرة'];
+function isTr(it){
+  var n=normAr(it.name||it.title||'');
+  for(var i=0;i<TR_TITLES.length;i++){var t=normAr(TR_TITLES[i]);if(t&&n.indexOf(t)>=0)return true}
+  return false;
+}
 function langOk(it,catName){
-  var L=catLang(catName);if(!L)return true;
+  var cn=String(catName||''),L=catLang(cn),tr=isTr(it),isTrCat=/تركي|تركية/.test(cn);
+  if(tr)return isTrCat;                       // a Turkish title only belongs in the Turkish section
+  if(isTrCat)return true;                     // leave the Turkish section as the provider made it
+  if(!L)return true;
   var t=String(it.name||it.title||'');
   var ar=AR_RE.test(t),la=LA_RE.test(t);
   if(L==='ar')return !(la&&!ar);
@@ -1299,6 +1313,25 @@ function renderHome(){
   if(!secs)return;
   secs.innerHTML='';
   var made=0;
+  var all=[];
+  [['series','مسلسلات'],['vod','أفلام']].forEach(function(sec){
+    (data[sec[0]]||[]).forEach(function(it){
+      var cid=String(it.category_id==null?'':it.category_id),cn='';
+      (cats[sec[0]]||[]).forEach(function(c){if(String(c.category_id)===cid)cn=c.category_name||''});
+      if(langOk(it,cn))all.push({it:it,t:sec[0]});
+    });
+  });
+  all.sort(function(a,b){return addedTs(b.it)-addedTs(a.it)});
+  if(all.length){
+    var nrow=el('div','hrow'),nhd=el('div','chead','✨ الأحدث');
+    nhd.appendChild(el('span','','أفلام ومسلسلات · '+num(all.length)+' عنصر'));
+    nrow.appendChild(nhd);
+    var nstrip=el('div','hstrip');
+    all.slice(0,20).forEach(function(x){nstrip.appendChild(homeCard(x.it,x.t))});
+    nrow.appendChild(nstrip);
+    secs.appendChild(nrow);
+    made++;
+  }
   [['series','مسلسلات'],['vod','أفلام']].forEach(function(sec){
     var t=sec[0],list=data[t]||[],cs=cats[t]||[];
     if(!list.length)return;
