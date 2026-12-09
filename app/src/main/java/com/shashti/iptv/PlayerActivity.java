@@ -85,6 +85,8 @@ public class PlayerActivity extends Activity {
 
         view = new PlayerView(this);
         view.setUseController(false);
+        view.setFocusable(true);
+        view.setFocusableInTouchMode(true);
         view.setResizeMode(resizeModeFor(aspect));
         root.addView(view, new FrameLayout.LayoutParams(-1, -1));
 
@@ -597,6 +599,12 @@ public class PlayerActivity extends Activity {
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         int c = e.getKeyCode();
+        // the bottom bar must never trap the remote: up (or back) always returns to the video
+        if (e.getAction() == KeyEvent.ACTION_DOWN && !panelOpen && bar.hasFocus()
+                && (c == KeyEvent.KEYCODE_DPAD_UP || c == KeyEvent.KEYCODE_BACK)) {
+            leaveBar();
+            return true;
+        }
         boolean arrow = (c == KeyEvent.KEYCODE_DPAD_LEFT || c == KeyEvent.KEYCODE_DPAD_RIGHT);
         if (!arrow || (bar.hasFocus() && !panelOpen)) {
             if (e.getAction() == KeyEvent.ACTION_DOWN) endSeek();
@@ -619,7 +627,11 @@ public class PlayerActivity extends Activity {
                 return true;
             }
         }
-        if (code == KeyEvent.KEYCODE_DPAD_UP) { openPanel(); return true; }
+        if (code == KeyEvent.KEYCODE_DPAD_UP) {
+            if (bar.hasFocus()) { leaveBar(); return true; }
+            openPanel();
+            return true;
+        }
         if (code == KeyEvent.KEYCODE_DPAD_DOWN) {
             if (firstPill != null) { bar.setVisibility(View.VISIBLE); firstPill.requestFocus(); ui.removeCallbacks(barOff); }
             return true;
@@ -630,6 +642,17 @@ public class PlayerActivity extends Activity {
             return true;
         }
         return super.onKeyDown(code, e);
+    }
+
+    /** hands the focus back from the bottom bar to the video, and lets the bar hide again */
+    private void leaveBar() {
+        try {
+            view.setFocusable(true);
+            view.setFocusableInTouchMode(true);
+            view.requestFocus();
+        } catch (Exception ignored) { }
+        ui.removeCallbacks(barOff);
+        ui.postDelayed(barOff, 3000);
     }
 
     private void beginSeek(int dir) {
