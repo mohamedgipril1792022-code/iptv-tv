@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>IPTV — ساجو</title>
+<title>IPTV</title>
 <style>
 :root{--bg:#0b0b0d;--panel:#141418;--row:#1c1c22;--line:#2a2a32;--teal:#2c8c99;--teal2:#1f6f78;
   --red:#e50914;--txt:#f2f2f5;--dim:#9a9aa6}
@@ -446,7 +446,6 @@ body.phone #epg .sheet{max-height:86vh}
           <div class="himg" id="heroImg"><img id="heroPoster" alt=""></div>
           <div class="hfade"></div>
           <div class="hcopy">
-            <div class="hbadge" id="heroBadge">جديد على ساجو</div>
             <h1 id="heroTitle"></h1>
             <div class="hmeta" id="heroMeta"></div>
             <p id="heroPlot"></p>
@@ -1278,7 +1277,6 @@ function renderHero(){
   var pl=(hi&&hi.plot)?hi.plot:'';
   $('heroPlot').textContent=pl;
   $('heroPlot').style.display=pl?'':'none';
-  $('heroBadge').textContent=heroTab==='series'?'مسلسل جديد على ساجو':'فيلم جديد على ساجو';
   var isF=!!favs()[favKey(it,heroTab)];
   $('heroMy').textContent=isF?'✓ في قائمتي':'＋ قائمتي';
   heroLoadInfo();
