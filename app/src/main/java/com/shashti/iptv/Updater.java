@@ -84,7 +84,9 @@ public final class Updater {
     private static void download(final Activity act, final String url) {
         final Handler ui = new Handler(Looper.getMainLooper());
         new Thread(() -> {
-            File out = new File(act.getExternalCacheDir(), "update.apk");
+            File dir = act.getExternalCacheDir();
+            if (dir == null) dir = act.getCacheDir();   // some TV boxes have no external storage mounted
+            File out = new File(dir, "update.apk");
             boolean ok = false;
             try {
                 HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
