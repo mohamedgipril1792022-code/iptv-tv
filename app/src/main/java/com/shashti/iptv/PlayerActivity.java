@@ -59,6 +59,10 @@ public class PlayerActivity extends Activity {
     private final java.util.List<Runnable> panelActions = new java.util.ArrayList<>();
     private int panelIdx = 0;
     private boolean panelOpen = false;
+    private android.content.SharedPreferences prefs;
+    private TextView firstPill;
+    private int aspect = 0;   // 0 fit, 1 fill(zoom), 2 stretch, 3 zoom-width
+    private int bufMode = 0;  // 0 auto, 1 fast, 2 stable
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -66,13 +70,16 @@ public class PlayerActivity extends Activity {
         url = in.getStringExtra("url") == null ? "" : in.getStringExtra("url");
         title = in.getStringExtra("title") == null ? "" : in.getStringExtra("title");
         guide = in.getStringExtra("guide") == null ? "" : in.getStringExtra("guide");
+        prefs = getSharedPreferences("iptv", MODE_PRIVATE);
+        aspect = prefs.getInt("aspect", 0);
+        bufMode = prefs.getInt("buf", 0);
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
 
         view = new PlayerView(this);
         view.setUseController(false);
-        view.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
+        view.setResizeMode(resizeModeFor(aspect));
         root.addView(view, new FrameLayout.LayoutParams(-1, -1));
 
         // bottom bar: guide line (first show only), channel name + position, progress, controls
@@ -113,9 +120,11 @@ public class PlayerActivity extends Activity {
         LinearLayout row2 = new LinearLayout(this);
         row2.setOrientation(LinearLayout.HORIZONTAL);
         row2.setGravity(Gravity.CENTER);
-        row2.addView(pill("\u23EA  ١٠ ث", v -> jump(-10000)));
+        firstPill = pill("\u23EA  ١٠ ث", v -> jump(-10000));
+        row2.addView(firstPill);
         row2.addView(pill("تشغيل / إيقاف", v -> togglePlay()));
         row2.addView(pill("١٠ ث  \u23E9", v -> jump(10000)));
+        row2.addView(pill("المقاس", v -> openSettings()));
         row2.addView(pill("مشغل الويب", v -> toWeb()));
         row2.addView(pill("رجوع", v -> { setResult(RESULT_OK, new Intent()); finish(); }));
         bar.addView(row2);
@@ -163,9 +172,11 @@ public class PlayerActivity extends Activity {
 
         // fast start: begin as soon as the first segment is ready, keep a small forward buffer,
         // and start the ABR low so a slow channel shows a picture straight away and climbs up.
-        DefaultLoadControl load = new DefaultLoadControl.Builder()
-                .setBufferDurationsMs(12000, 45000, 700, 1200)
-                .build();
+        DefaultLoadControl.Builder lcb = new DefaultLoadControl.Builder();
+        if (bufMode == 1) lcb.setBufferDurationsMs(8000, 20000, 500, 900);        // fast start
+        else if (bufMode == 2) lcb.setBufferDurationsMs(25000, 90000, 2500, 3500); // high stability
+        else lcb.setBufferDurationsMs(12000, 45000, 700, 1200);                    // auto
+        DefaultLoadControl load = lcb.build();
         DefaultBandwidthMeter bw = new DefaultBandwidthMeter.Builder(this)
                 .setInitialBitrateEstimate(220000)
                 .build();
@@ -219,8 +230,17 @@ public class PlayerActivity extends Activity {
         t.setPadding(24, 10, 24, 10);
         t.setBackgroundColor(0x33FFFFFF);
         t.setGravity(Gravity.CENTER);
-        t.setFocusable(false);
+        t.setFocusable(true);
+        t.setFocusableInTouchMode(true);
         t.setOnClickListener(on);
+        t.setOnFocusChangeListener((v, has) -> {
+            v.setBackgroundColor(has ? 0xFF1E88E5 : 0x33FFFFFF);
+            if (v instanceof TextView) ((TextView) v).setTextColor(Color.WHITE);
+            v.setScaleX(has ? 1.08f : 1f);
+            v.setScaleY(has ? 1.08f : 1f);
+            if (has) { ui.removeCallbacks(barOff); bar.setVisibility(View.VISIBLE); }
+            else { ui.removeCallbacks(barOff); ui.postDelayed(barOff, 3000); }
+        });
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
         p.setMargins(8, 6, 8, 0);
         t.setLayoutParams(p);
@@ -238,10 +258,11 @@ public class PlayerActivity extends Activity {
         }
         tickBar();
         ui.removeCallbacks(barOff);
-        ui.postDelayed(barOff, 7000);
+        ui.postDelayed(barOff, 3000);
     }
 
     private final Runnable barOff = () -> {
+        if (bar.hasFocus()) return;   // never hide the bar while the remote is on it
         bar.setVisibility(View.GONE);
         barGuide.setVisibility(View.GONE);
     };
@@ -444,6 +465,7 @@ public class PlayerActivity extends Activity {
         panelIdx = 0;
         panelOpen = true;
         panel.setVisibility(View.VISIBLE);
+        try { view.requestFocus(); } catch (Exception ignored) { }
         highlightRow();
     }
 
@@ -484,10 +506,75 @@ public class PlayerActivity extends Activity {
         barOn(false);
     }
 
+    private int resizeModeFor(int a) {
+        switch (a) {
+            case 1: return AspectRatioFrameLayout.RESIZE_MODE_ZOOM;   // fill the screen, crop edges
+            case 2: return AspectRatioFrameLayout.RESIZE_MODE_FILL;   // stretch to fill
+            case 3: return AspectRatioFrameLayout.RESIZE_MODE_FIXED_WIDTH; // zoom on width
+            default: return AspectRatioFrameLayout.RESIZE_MODE_FIT;   // original
+        }
+    }
+
+    private String aspectName(int a) {
+        switch (a) {
+            case 1: return "ملء الشاشة";
+            case 2: return "تمديد";
+            case 3: return "تكبير";
+            default: return "أصلي";
+        }
+    }
+
+    private String bufName(int b) {
+        switch (b) {
+            case 1: return "سريع البدء";
+            case 2: return "ثبات عالي";
+            default: return "تلقائي";
+        }
+    }
+
+    private void openSettings() {
+        panel.removeAllViews();
+        panelRows.clear();
+        panelActions.clear();
+        panel.addView(panelRow("المقاس"));
+        final int[] sizes = {0, 1, 2, 3};
+        for (int i = 0; i < sizes.length; i++) {
+            final int a = sizes[i];
+            addPanelRow((a == aspect ? "● " : "○ ") + aspectName(a), () -> setAspect(a));
+        }
+        panel.addView(panelRow("التخزين المؤقت (بيتطبق من القناة الجاية)"));
+        final int[] bufs = {0, 1, 2};
+        for (int i = 0; i < bufs.length; i++) {
+            final int b = bufs[i];
+            addPanelRow((b == bufMode ? "● " : "○ ") + bufName(b), () -> setBuf(b));
+        }
+        panel.addView(panelRow("السلك (Ethernet) أفضل من الواي فاي — بيقلل التقطيع"));
+        panelIdx = 0;
+        panelOpen = true;
+        panel.setVisibility(View.VISIBLE);
+        try { view.requestFocus(); } catch (Exception ignored) { }
+        highlightRow();
+    }
+
+    private void setAspect(int a) {
+        aspect = a;
+        try { prefs.edit().putInt("aspect", a).apply(); } catch (Exception ignored) { }
+        try { view.setResizeMode(resizeModeFor(a)); } catch (Exception ignored) { }
+        openSettings();
+        barOn(false);
+    }
+
+    private void setBuf(int b) {
+        bufMode = b;
+        try { prefs.edit().putInt("buf", b).apply(); } catch (Exception ignored) { }
+        openSettings();
+        barOn(false);
+    }
+
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         int c = e.getKeyCode();
         boolean arrow = (c == KeyEvent.KEYCODE_DPAD_LEFT || c == KeyEvent.KEYCODE_DPAD_RIGHT);
-        if (!arrow) {
+        if (!arrow || (bar.hasFocus() && !panelOpen)) {
             if (e.getAction() == KeyEvent.ACTION_DOWN) endSeek();
             return super.dispatchKeyEvent(e);
         }
@@ -509,6 +596,10 @@ public class PlayerActivity extends Activity {
             }
         }
         if (code == KeyEvent.KEYCODE_DPAD_UP) { openPanel(); return true; }
+        if (code == KeyEvent.KEYCODE_DPAD_DOWN) {
+            if (firstPill != null) { bar.setVisibility(View.VISIBLE); firstPill.requestFocus(); ui.removeCallbacks(barOff); }
+            return true;
+        }
         if (code == KeyEvent.KEYCODE_MENU || code == 166 || code == KeyEvent.KEYCODE_I) { toggleStats(); return true; }
         if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_SPACE) {
             togglePlay();
@@ -562,6 +653,12 @@ public class PlayerActivity extends Activity {
 
     @Override public void onBackPressed() {
         if (panelOpen) { closePanel(); return; }
+        if (bar.hasFocus()) {
+            try { view.requestFocus(); } catch (Exception ignored) { }
+            ui.removeCallbacks(barOff);
+            ui.postDelayed(barOff, 3000);
+            return;
+        }
         setResult(RESULT_OK, new Intent());
         finish();
     }
