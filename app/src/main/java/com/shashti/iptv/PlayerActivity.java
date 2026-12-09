@@ -277,6 +277,7 @@ public class PlayerActivity extends Activity {
 
         long startPos = in.getLongExtra("pos", 0);
         altTry = 0;
+        altUrl = url;
         try {
             MediaItem item = MediaItem.fromUri(url);
             player.setMediaItem(item);
@@ -462,6 +463,7 @@ public class PlayerActivity extends Activity {
        Try the alternate form of the same channel before giving up, and say which
        HTTP status the server answered with so a provider block is easy to spot. */
     private int altTry = 0;
+    private String altUrl = null;
 
     private String altUrlFor(String u, int n) {
         if (u == null || n <= 0 || u.indexOf("/live/") < 0) return null;
@@ -495,19 +497,17 @@ public class PlayerActivity extends Activity {
 
     private boolean retryAlt(PlaybackException e) {
         if (e == null || player == null) return false;
-        int code = e.getErrorCode();
-        if (code != PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
-                && code != PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND
-                && code != PlaybackException.ERROR_CODE_IO_UNSPECIFIED) return false;
+        String nm = "";
+        try { nm = e.getErrorCodeName(); } catch (Exception ignored) { }
+        if (!"ERROR_CODE_IO_BAD_HTTP_STATUS".equals(nm)
+                && !"ERROR_CODE_IO_FILE_NOT_FOUND".equals(nm)
+                && !"ERROR_CODE_IO_UNSPECIFIED".equals(nm)) return false;
         if (altTry >= 2) return false;
-        String cur = url;
-        try {
-            MediaItem mi = player.getCurrentMediaItem();
-            if (mi != null && mi.localConfiguration != null) cur = mi.localConfiguration.uri.toString();
-        } catch (Exception ignored) { }
+        String cur = altUrl == null ? url : altUrl;
         String next = altUrlFor(cur, altTry + 1);
         if (next == null || next.equals(cur)) return false;
         altTry++;
+        altUrl = next;
         try {
             player.setMediaItem(MediaItem.fromUri(next));
             player.setPlayWhenReady(true);
@@ -522,7 +522,7 @@ public class PlayerActivity extends Activity {
         errBox.setVisibility(View.VISIBLE);
         bar.setVisibility(View.GONE);
         int hs = httpStatusOf(e);
-        String why = e == null ? "" : ("\n" + e.getErrorCodeName() + (hs > 0 ? ("  \u2022  HTTP " + hs) : ""));
+        String why = e == null ? "" : ("\n" + e.getErrorCodeName() + (hs > 0 ? ("  -  HTTP " + hs) : ""));
         err.setText("مش عارف يشغّل القناة على المشغل الأصلي" + why);
         try { webBtn.requestFocus(); } catch (Exception ignored) { }
     }
