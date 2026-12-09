@@ -68,6 +68,8 @@ public class PlayerActivity extends Activity {
     private TextView firstPill;
     private int aspect = 0;   // 0 fit, 1 fill(zoom), 2 stretch, 3 zoom-width
     private int bufMode = 0;  // 0 auto, 1 fast, 2 stable
+    private TextView qualityPill;
+    private int qualityH = 0;  // 0 = auto, else the video height the user picked for this stream
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -133,6 +135,9 @@ public class PlayerActivity extends Activity {
         row2.addView(pill("تشغيل / إيقاف", v -> togglePlay()));
         row2.addView(pill("١٠ ث  \u23E9", v -> jump(10000)));
         row2.addView(pill("المقاس", v -> openSettings()));
+        qualityPill = pill("الجودة", v -> openQuality());
+        qualityPill.setVisibility(View.GONE);   // shown only when the stream really carries more than one quality
+        row2.addView(qualityPill);
         row2.addView(pill("مشغل الويب", v -> toWeb()));
         row2.addView(pill("رجوع", v -> { setResult(RESULT_OK, new Intent()); finish(); }));
         bar.addView(row2);
@@ -205,6 +210,7 @@ public class PlayerActivity extends Activity {
         });
         player.addListener(new Player.Listener() {
             @Override public void onVideoSizeChanged(VideoSize s) { }
+            @Override public void onTracksChanged(Tracks t) { updateQualityPill(); }
             @Override public void onPlayerError(PlaybackException e) { showError(e); }
             @Override public void onIsPlayingChanged(boolean playing) { keepAwake(playing); }
             @Override public void onPlaybackStateChanged(int st) {
@@ -518,6 +524,90 @@ public class PlayerActivity extends Activity {
             selector.setParameters(p);
         } catch (Exception ignored) { }
         closePanel();
+        barOn(false);
+    }
+
+    /** the video qualities this stream really carries, highest first (empty or one entry = no picker) */
+    private java.util.List<Integer> videoHeights() {
+        java.util.LinkedHashSet<Integer> hs = new java.util.LinkedHashSet<>();
+        try {
+            for (androidx.media3.common.Tracks.Group g : player.getCurrentTracks().getGroups()) {
+                if (g.getType() != C.TRACK_TYPE_VIDEO) continue;
+                for (int i = 0; i < g.length; i++) {
+                    if (!g.isTrackSupported(i)) continue;
+                    int h = g.getTrackFormat(i).height;
+                    if (h > 0) hs.add(h);
+                }
+            }
+        } catch (Exception ignored) { }
+        java.util.List<Integer> out = new java.util.ArrayList<>(hs);
+        java.util.Collections.sort(out, java.util.Collections.reverseOrder());
+        return out;
+    }
+
+    private void updateQualityPill() {
+        if (qualityPill == null) return;
+        java.util.List<Integer> hs = videoHeights();
+        if (hs.size() < 2) {
+            if (qualityPill.hasFocus() && firstPill != null) {
+                bar.setVisibility(View.VISIBLE);
+                firstPill.requestFocus();
+            }
+            qualityPill.setVisibility(View.GONE);
+            return;
+        }
+        qualityPill.setText(qualityH > 0 ? ("الجودة " + qualityH + "p") : "الجودة");
+        qualityPill.setVisibility(View.VISIBLE);
+    }
+
+    private void openQuality() {
+        panel.removeAllViews();
+        panelRows.clear();
+        panelActions.clear();
+        panel.addView(panelRow("الجودة"));
+        final java.util.List<Integer> hs = videoHeights();
+        if (hs.size() < 2) {
+            panel.addView(panelRow("  القناة دي بجودة واحدة بس"));
+        } else {
+            addPanelRow((qualityH == 0 ? "● " : "○ ") + "تلقائي", () -> setQuality(0));
+            for (final int h : hs) {
+                addPanelRow((qualityH == h ? "● " : "○ ") + h + "p", () -> setQuality(h));
+            }
+        }
+        panelIdx = 0;
+        panelOpen = true;
+        panel.setVisibility(View.VISIBLE);
+        try { view.requestFocus(); } catch (Exception ignored) { }
+        highlightRow();
+    }
+
+    /** pins the player to one real video track of this stream, or hands it back to auto */
+    private void setQuality(int h) {
+        qualityH = h;
+        try {
+            androidx.media3.common.TrackSelectionParameters.Builder b = selector.getParameters().buildUpon();
+            if (h <= 0) {
+                b.clearOverridesOfType(C.TRACK_TYPE_VIDEO);
+            } else {
+                boolean done = false;
+                for (androidx.media3.common.Tracks.Group g : player.getCurrentTracks().getGroups()) {
+                    if (done) break;
+                    if (g.getType() != C.TRACK_TYPE_VIDEO) continue;
+                    androidx.media3.common.TrackGroup tg = g.getMediaTrackGroup();
+                    for (int i = 0; i < g.length; i++) {
+                        if (!g.isTrackSupported(i)) continue;
+                        if (tg.getFormat(i).height == h) {
+                            b.setOverrideForType(new TrackSelectionOverride(tg, i));
+                            done = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            selector.setParameters(b.build());
+        } catch (Exception ignored) { }
+        closePanel();
+        updateQualityPill();
         barOn(false);
     }
 

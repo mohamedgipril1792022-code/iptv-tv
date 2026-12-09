@@ -325,6 +325,7 @@ body.phone #epg .sheet{max-height:86vh}
     <button id="pp">⏯</button>
     <button id="b10">⏪ ١٠</button>
     <button id="f10">١٠ ⏩</button>
+    <button id="pq" style="display:none">الجودة</button>
   </div>
 </div>
 
@@ -550,6 +551,10 @@ document.addEventListener('keydown',function(ev){
       if(bf){bf.focus();try{bf.scrollIntoView({block:'nearest'})}catch(_){}}
       barOn();
       return
+    }
+    var paf=document.activeElement;
+    if(paf&&paf.closest&&paf.closest('#pbar')&&(k==='ArrowLeft'||k==='ArrowRight')){
+      ev.preventDefault();navMove(k==='ArrowLeft'?-1:1,0);barOn();return
     }
     if(k==='ArrowLeft'){ev.preventDefault();v.currentTime=Math.max(0,v.currentTime-10);barOn();return}
     if(k==='ArrowRight'){ev.preventDefault();v.currentTime=v.currentTime+10;barOn();return}
@@ -977,6 +982,7 @@ function epgTarget(){
 
 /* ---------- player ---------- */
 function stopVideo(){if(hls){try{hls.destroy()}catch(e){}hls=null}
+  qLevel=-1;try{$('pq').style.display='none'}catch(e){}
   var v=$('v');try{v.pause()}catch(e){}v.removeAttribute('src');try{v.load()}catch(e){}}
 var playing=null;
 function candidates(url,alts){
@@ -1098,7 +1104,7 @@ function play(url,title,it,alts,ch){
     if(t.m==='hls'){
       hls=new Hls({maxBufferLength:20,lowLatencyMode:false});
       hls.loadSource(t.u);hls.attachMedia(v);
-      hls.on(Hls.Events.MANIFEST_PARSED,function(){v.play().catch(function(){})});
+      hls.on(Hls.Events.MANIFEST_PARSED,function(){v.play().catch(function(){});qUpdate()});
       hls.on(Hls.Events.ERROR,function(_e,d){
         if(!(d&&d.fatal))return;
         var code=d.response&&d.response.code;
@@ -1131,6 +1137,34 @@ $('back').onclick=function(){saveProgress();show('browse');renderRows();renderGr
 $('pp').onclick=function(){var v=$('v');if(v.paused)v.play();else v.pause()};
 $('b10').onclick=function(){$('v').currentTime=Math.max(0,$('v').currentTime-10)};
 $('f10').onclick=function(){$('v').currentTime=$('v').currentTime+10};
+/* ---------- quality: only the levels the HLS manifest really has ---------- */
+var qLevel=-1;   // -1 = auto
+function qHeights(){
+  var out=[],seen={};
+  if(!hls||!hls.levels)return out;
+  hls.levels.forEach(function(l,i){var h=Number(l.height)||0;if(h>0&&!seen[h]){seen[h]=1;out.push({i:i,h:h})}});
+  out.sort(function(a,b){return b.h-a.h});
+  return out;
+}
+function qUpdate(){
+  var b=$('pq'),hs=qHeights();
+  if(hs.length<2){b.style.display='none';return}
+  b.style.display='';
+  var cur=null;
+  for(var i=0;i<hs.length;i++)if(hs[i].i===qLevel)cur=hs[i];
+  b.textContent='الجودة: '+((qLevel<0||!cur)?'تلقائي':(cur.h+'p'));
+}
+$('pq').onclick=function(){
+  var hs=qHeights();
+  if(hs.length<2)return;
+  var order=[{i:-1,h:0}].concat(hs),at=0;
+  for(var j=0;j<order.length;j++)if(order[j].i===qLevel){at=j;break}
+  var nx=order[(at+1)%order.length];
+  qLevel=nx.i;
+  try{if(nx.i<0)hls.currentLevel=-1;else hls.currentLevel=nx.i}catch(e){}
+  qUpdate();barOn();
+  toast('الجودة: '+((nx.i<0)?'تلقائي':(nx.h+'p')));
+};
 function barOn(){if($('player').classList.contains('on')===false)return;
   $('pbar').classList.add('on');
   if(pepgOn&&!pepgDone)$('pepg').classList.add('on');else $('pepg').classList.remove('on');
