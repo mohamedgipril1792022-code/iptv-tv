@@ -43,14 +43,30 @@ header .hbtn{background:transparent;border:0;color:var(--txt);font-size:clamp(17
 header .hbtn:focus{outline:2px solid var(--teal);outline-offset:1px}
 header .title{flex:1;text-align:center;font-size:clamp(15px,2.2vh,26px);font-weight:900;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .brand{font-weight:900;font-size:clamp(12px,1.8vh,21px);letter-spacing:.5px;color:#fff;padding:0 4px}
+#nav{display:flex;align-items:center;gap:clamp(3px,0.5vw,9px);overflow-x:auto;scrollbar-width:none;min-width:0}
+#nav::-webkit-scrollbar{height:0}
+#nav .nb{background:transparent;border:0;color:#c3c7d0;font-weight:800;font-size:clamp(12px,1.75vh,20px);
+  padding:clamp(5px,0.9vh,10px) clamp(7px,1vw,16px);border-radius:10px;cursor:pointer;white-space:nowrap}
+#nav .nb.on{color:#fff;background:#ffffff1c}
+#nav .nb:focus{outline:2px solid var(--teal);outline-offset:1px;color:#fff}
 #hsearch{display:none;flex:1}
 #hsearch.on{display:block}
 #hsearch input{font-size:clamp(13px,1.8vh,20px);padding:clamp(6px,1vh,12px) 12px;border-radius:10px}
 .wrap{flex:1;display:flex;min-height:0}
 
-/* sidebar */
-aside{width:clamp(300px,30vw,430px);flex:0 0 auto;min-width:0;background:var(--panel);border-inline-end:1px solid var(--line);
-  display:flex;flex-direction:column;min-height:0}
+/* sidebar (overlay drawer: content owns the screen) */
+aside{position:fixed;top:0;bottom:0;inset-inline-start:0;width:min(440px,88vw);z-index:30;background:var(--panel);
+  border-inline-end:1px solid var(--line);display:flex;flex-direction:column;min-height:0;
+  transform:translateX(105%);visibility:hidden;transition:transform .22s ease,visibility .22s ease}
+aside.open{transform:none;visibility:visible;box-shadow:-10px 0 28px #000a}
+.ahead{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.ahead .ttl{flex:1;font-weight:900;font-size:clamp(13px,1.9vh,20px)}
+.ahead button{background:var(--row);border:2px solid var(--line);color:var(--txt);border-radius:10px;
+  padding:6px 12px;font-weight:900;cursor:pointer;font-size:clamp(12px,1.6vh,18px)}
+.ahead button:focus{outline:2px solid var(--teal);border-color:var(--teal)}
+.scrim{position:fixed;inset:0;background:#000a;z-index:25;display:none}
+.scrim.on{display:block}
 .kinds{display:flex;gap:6px;padding:10px}
 .kinds button{flex:1;background:var(--row);border:2px solid var(--line);color:var(--txt);border-radius:10px;
   padding:clamp(8px,1.2vh,14px) 4px;font-size:clamp(13px,1.8vh,21px);font-weight:800;cursor:pointer}
@@ -140,6 +156,61 @@ main{flex:1;overflow-y:auto;overflow-x:hidden;padding:clamp(10px,1.6vh,20px) cla
 .hc:focus{outline:none}
 .hc:focus .ph{border-color:var(--teal);box-shadow:0 0 0 3px #2c8c9955}
 
+/* ---------- netflix-style home ---------- */
+#homerows{--pad:clamp(14px,2vw,34px);padding:0 var(--pad) clamp(16px,3vh,40px)}
+.hero{position:relative;height:clamp(300px,44vh,430px);margin:0 calc(-1*var(--pad)) clamp(6px,1.2vh,14px);overflow:hidden}
+.hero .himg{position:absolute;inset-block:0;inset-inline-start:0;width:46%;background-size:cover;background-position:center top;
+  background-color:#14141a;-webkit-mask-image:linear-gradient(to left,#000 42%,#0000 100%);
+  mask-image:linear-gradient(to left,#000 42%,#0000 100%)}
+.hero .hfade{position:absolute;inset:0;
+  background:linear-gradient(to right,#0b0b0d 2%,#0b0b0df0 38%,#0b0b0d00 80%),linear-gradient(to top,#0b0b0d 0%,#0b0b0d00 40%)}
+.hero .hcopy{position:absolute;inset-block:0;inset-inline-end:0;width:min(64%,980px);display:flex;flex-direction:column;
+  align-items:flex-start;justify-content:center;gap:clamp(5px,0.9vh,11px);padding:0 clamp(16px,2.6vw,52px)}
+.hero .hbadge{align-self:flex-start;background:#2c8c9922;border:1px solid var(--teal);color:#8fe3ef;border-radius:999px;
+  padding:2px 12px;font-size:clamp(10px,1.35vh,16px);font-weight:800}
+.hero h1{margin:0;font-size:clamp(24px,4.4vh,52px);line-height:1.08;font-weight:900;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hero .hmeta{display:flex;flex-wrap:wrap;align-items:center;gap:clamp(6px,0.8vw,14px);color:#cdd2da;
+  font-size:clamp(11px,1.65vh,19px);font-weight:700}
+.hero .hmeta .rt{color:#ffd54a}
+.hero p{margin:0;color:#b6bec9;font-size:clamp(11px,1.6vh,18px);line-height:1.6;max-width:56ch;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.hero .hbtns{display:flex;gap:clamp(8px,1vw,14px);margin-top:clamp(4px,1vh,12px)}
+.hero .hbtns button{border:0;border-radius:12px;padding:clamp(8px,1.3vh,16px) clamp(16px,1.8vw,30px);
+  font-size:clamp(12px,1.8vh,20px);font-weight:900;cursor:pointer;font-family:inherit}
+#heroPlay{background:#fff;color:#0b0b0d}
+#heroMy{background:#ffffff1f;color:#fff;border:2px solid #ffffff55}
+#heroPlay:focus,#heroMy:focus{outline:3px solid var(--teal);outline-offset:2px}
+.hblock{margin:0 0 clamp(8px,1.3vh,16px)}
+.hblock .chead{display:flex;align-items:baseline;gap:8px;margin:0 0 2px;font-weight:900;font-size:clamp(14px,2vh,22px)}
+.hblock .chead span{color:var(--dim);font-weight:700;font-size:clamp(11px,1.4vh,15px)}
+.hrow .chead{display:flex;align-items:baseline;gap:8px;margin:0 0 2px;font-weight:900;font-size:clamp(14px,2vh,22px)}
+.hrow .chead span{color:var(--dim);font-weight:700;font-size:clamp(11px,1.4vh,15px)}
+.hstrip{padding:12px 2px 6px}
+.hc,.hstrip .cc{transition:transform .14s ease}
+.hc.land{width:clamp(150px,15.2vw,286px)}
+.hc.land .ph{aspect-ratio:16/9;border-radius:12px}
+.hc.land:focus{transform:scale(1.07);position:relative;z-index:6}
+.hc .ov{position:absolute;inset-inline:0;bottom:0;padding:24px 10px 8px;text-align:start;opacity:0;
+  background:linear-gradient(transparent,#000000e8);transition:opacity .14s}
+.hc:focus .ov{opacity:1}
+.hc .ov .ot{font-size:clamp(11px,1.45vh,17px);font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hc .ov .os{font-size:clamp(10px,1.25vh,15px);color:#cfd3da;margin-top:2px}
+.hstrip .cc{flex:0 0 auto;width:clamp(180px,19vw,330px);background:transparent;border:0;padding:0;color:var(--txt);
+  cursor:pointer;text-align:start;border-radius:12px}
+.hstrip .cc .ph{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#1a1a20;
+  border:2px solid transparent}
+.hstrip .cc .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.hstrip .cc .ph .noimg{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#55555f;
+  font-size:clamp(11px,1.4vh,16px)}
+.hstrip .cc .pb{position:absolute;inset-inline:8px;bottom:8px;height:5px;border-radius:3px;background:#000000a6;overflow:hidden}
+.hstrip .cc .pb i{display:block;height:100%;background:var(--teal)}
+.hstrip .cc .cap{margin-top:7px;font-size:clamp(11px,1.5vh,17px);font-weight:800;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.hstrip .cc .sub{font-size:clamp(10px,1.3vh,15px);color:var(--dim);margin-top:2px}
+.hstrip .cc:focus{outline:none;transform:scale(1.06)}
+.hstrip .cc:focus .ph{border-color:var(--teal);box-shadow:0 0 0 3px #2c8c9955}
+
 /* phone: portrait, touch, drawer */
 body.phone aside{position:fixed;top:0;bottom:0;inset-inline-start:0;width:min(86vw,360px);z-index:30;
   transform:translateX(105%);transition:transform .22s ease;box-shadow:-8px 0 24px #000a;border-inline-end:0;
@@ -171,15 +242,30 @@ body.phone header .title{font-size:17px}
 /* player */
 #player{background:#000}
 #player video{width:100%;height:100%;background:#000;object-fit:contain}
-.pbar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;
-  padding:clamp(8px,1.4vh,18px) clamp(12px,2vw,26px);
-  background:linear-gradient(transparent,rgba(0,0,0,.88));opacity:0;transition:opacity .2s;pointer-events:none}
+.pbar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:clamp(5px,0.65vw,13px);
+  height:clamp(78px,10.5vh,110px);padding:0 clamp(12px,2vw,26px) 6px;
+  background:linear-gradient(to top,rgba(0,0,0,.97),rgba(0,0,0,.8) 60%,transparent);
+  opacity:0;transition:opacity .2s;pointer-events:none}
 .pbar.on{opacity:1;pointer-events:auto}
 .pbar button{background:#ffffff1a;border:2px solid #ffffff33;color:#fff;border-radius:12px;
   padding:clamp(7px,1.2vh,14px) clamp(11px,1.5vw,20px);font-size:clamp(13px,1.8vh,22px);font-weight:800;cursor:pointer}
 .pbar button:focus{outline:2px solid var(--teal)}
-.pbar .title{flex:1;font-size:clamp(13px,1.8vh,21px);font-weight:800;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.pbar .t{font-size:clamp(11px,1.5vh,17px);color:#cfcfd6;font-variant-numeric:tabular-nums}
+.pbar .title{flex:0 1 230px;min-width:0;font-size:clamp(11px,1.5vh,17px);font-weight:700;color:#aeb9c3;
+  overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:start}
+.pbar .t{flex:0 0 auto;font-size:clamp(11px,1.6vh,19px);color:#d5dbe1;font-variant-numeric:tabular-nums;font-weight:700}
+.pbar .seek{flex:1 1 auto;min-width:60px;height:9px;border-radius:5px;background:#ffffff33;position:relative}
+.pbar .seek i{position:absolute;inset-inline-start:0;top:0;bottom:0;width:0;border-radius:5px;background:#e8eef4}
+#pvolBox{position:absolute;bottom:calc(100% + 10px);inset-inline-end:clamp(12px,2vw,26px);width:clamp(280px,24vw,400px);
+  background:#0d1216f2;border:2px solid #ffffff2e;border-radius:14px;padding:12px 14px;display:none}
+#pvolBox.on{display:block}
+#pvolBox .vh{display:flex;align-items:center;gap:8px;font-weight:900;font-size:clamp(12px,1.7vh,19px);margin-bottom:10px}
+#pvolBox .vh span{margin-inline-start:auto;color:#8fd0ff}
+#pvolBox .vt{position:relative;height:10px;border-radius:6px;background:#ffffff2e;margin-bottom:10px}
+#pvolBox .vt i{position:absolute;inset-inline-start:0;top:0;bottom:0;width:60%;border-radius:6px;background:var(--teal)}
+#pvolBox .vb{display:flex;gap:10px}
+#pvolBox .vb button{flex:1;background:#ffffff1a;border:2px solid #ffffff33;color:#fff;border-radius:10px;
+  padding:8px 0;font-size:clamp(13px,1.8vh,20px);font-weight:900;cursor:pointer}
+#pvolBox .vb button:focus{outline:2px solid var(--teal);border-color:var(--teal)}
 .loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;
   font-size:clamp(14px,2vh,24px);font-weight:800;background:#000a;padding:24px;text-align:center}
 #player video::-webkit-media-controls,#player video::-webkit-media-controls-panel,
@@ -327,14 +413,24 @@ body.phone #epg .sheet{max-height:86vh}
   <header>
     <button class="hbtn" id="bback">←</button>
     <button class="hbtn" id="menu2">☰</button>
+    <div class="brand">IPTV</div>
+    <nav id="nav">
+      <button class="nb on" id="nbHome">الرئيسية</button>
+      <button class="nb" id="nbLive">بث مباشر</button>
+      <button class="nb" id="nbVod">أفلام</button>
+      <button class="nb" id="nbSeries">مسلسلات</button>
+      <button class="nb" id="nbFav">قائمتي</button>
+    </nav>
     <div class="title" id="btitle">IPTV</div>
     <div id="hsearch"><input id="q2" placeholder="ابحث…" autocomplete="off" readonly></div>
     <button class="hbtn" id="bsearch">🔍</button>
+    <button class="hbtn" id="bcats">☰ الأقسام</button>
     <button class="hbtn" id="bmenu">⋮</button>
   </header>
   <div class="scrim" id="scrim"></div>
   <div class="wrap">
     <aside>
+      <div class="ahead"><div class="ttl">الأقسام</div><button id="acatClose">إغلاق</button></div>
       <div class="sbox"><input id="q" placeholder="ابحث في الأقسام" autocomplete="off" readonly></div>
       <div class="kinds" id="kinds"></div>
       <div class="rows" id="rows"></div>
@@ -343,7 +439,27 @@ body.phone #epg .sheet{max-height:86vh}
       <div id="cwrap"><div class="chead">تكملة المشاهدة <span id="cwrapN"></span></div><div id="crow"></div></div>
       <div id="ghead"></div>
       <div class="grid" id="grid"><div class="msg wide">بيحمّل…</div></div>
-      <div id="homerows"></div>
+      <div id="homerows">
+        <div class="hero" id="hero">
+          <div class="himg" id="heroImg"></div>
+          <div class="hfade"></div>
+          <div class="hcopy">
+            <div class="hbadge" id="heroBadge">جديد على ساجو</div>
+            <h1 id="heroTitle"></h1>
+            <div class="hmeta" id="heroMeta"></div>
+            <p id="heroPlot"></p>
+            <div class="hbtns">
+              <button id="heroPlay">▶ تشغيل</button>
+              <button id="heroMy">＋ قائمتي</button>
+            </div>
+          </div>
+        </div>
+        <div class="hblock" id="hcontBlock">
+          <div class="chead">تكملة المشاهدة <span id="hcontN"></span></div>
+          <div class="hstrip" id="homeCont"></div>
+        </div>
+        <div id="hsecs"></div>
+      </div>
     </main>
   </div>
 </div>
@@ -370,13 +486,20 @@ body.phone #epg .sheet{max-height:86vh}
   <div id="pepg"></div>
   <div class="pbar" id="pbar">
     <button id="back">◀ رجوع</button>
-    <div class="title" id="ptitle"></div>
-    <div class="t" id="pweb" style="display:none">مشغل الويب</div>
-    <div class="t" id="ptime">0:00</div>
+    <button id="b30">⏪ ٣٠</button>
     <button id="pp">⏯</button>
-    <button id="b10">⏪ ١٠</button>
-    <button id="f10">١٠ ⏩</button>
-    <button id="pq" style="display:none">الجودة</button>
+    <button id="f30">٣٠ ⏩</button>
+    <button id="pq" style="display:none">⚙ الجودة</button>
+    <button id="psz">المقاس</button>
+    <button id="pvol">🔊 الصوت</button>
+    <div class="t" id="ptime">0:00 / 0:00</div>
+    <div class="seek" id="pseek"><i id="pfill"></i></div>
+    <div class="title" id="ptitle"></div>
+    <div id="pvolBox">
+      <div class="vh">🔊 الصوت <span id="pvolN">١٠٠٪</span></div>
+      <div class="vt"><i id="pvolFill"></i></div>
+      <div class="vb"><button id="pvolDn">−</button><button id="pvolUp">+</button></div>
+    </div>
   </div>
 </div>
 
@@ -486,7 +609,10 @@ function focusables(){
     for(var li=0;li<lb.length;li++)if(lb[li].offsetParent!==null)pv.push(lb[li]);
     return pv;
   }
-  [['header .hbtn'],['#q'],['#kinds button'],['#rows .row'],['#crow .cc'],['#homerows .hc'],['#grid .card']].forEach(function(s){
+  var railOpen=!!document.querySelector('aside.open');
+  var groups=[['#nav .nb'],['header .hbtn'],['#hero button'],['#homeCont .cc'],['#hsecs .hc'],['#crow .cc'],['#grid .card']];
+  if(railOpen)groups=[['#q'],['#kinds button'],['#rows .row']].concat(groups);
+  groups.forEach(function(s){
     var list=document.querySelectorAll(s[0]);
     for(var i=0;i<list.length;i++) if(list[i].offsetParent!==null) out.push(list[i]);
   });
@@ -502,7 +628,7 @@ function keyName(ev){
   return ({37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',13:'Enter',8:'Backspace',27:'Escape',
     32:' ',4:'GoBack',23:'DPAD_CENTER',19:'Pause',415:'Play',82:'Menu',93:'ContextMenu'})[c]||k;
 }
-var lastBody=null,hdrIds=['bback','bsearch','bmenu','menu2'];
+var lastBody=null,hdrIds=['bback','bsearch','bmenu','menu2','bcats'];
 function hdrEls(){return hdrIds.map(function(i){return $(i)}).filter(function(e){return e&&e.offsetParent!==null})}
 function inHdr(e){return !!e&&hdrIds.indexOf(e.id)>=0}
 function navMove(dx,dy){
@@ -542,8 +668,8 @@ function navMove(dx,dy){
     }
   }
   if(!cur||els.indexOf(cur)<0){
-    // enter from the sidebar's selected row, or the first card
-    var sel=document.querySelector('#rows .row.sel')||els[0];
+    // enter from the sidebar's selected row, or the first element
+    var sel=(document.querySelector('aside.open')?document.querySelector('#rows .row.sel'):null)||els[0];
     sel.focus();try{sel.scrollIntoView({block:'nearest'})}catch(e){}
     return;
   }
@@ -604,6 +730,9 @@ document.addEventListener('keydown',function(ev){
       return
     }
     var paf=document.activeElement;
+    if(paf&&paf.id==='pvol'&&(k==='ArrowLeft'||k==='ArrowRight')){
+      ev.preventDefault();pVolStep(k==='ArrowLeft'?0.1:-0.1);return
+    }
     if(paf&&paf.closest&&paf.closest('#pbar')&&(k==='ArrowLeft'||k==='ArrowRight')){
       ev.preventDefault();navMove(k==='ArrowLeft'?-1:1,0);barOn();return
     }
@@ -611,28 +740,34 @@ document.addEventListener('keydown',function(ev){
     if(k==='ArrowRight'){ev.preventDefault();v.currentTime=v.currentTime+10;barOn();return}
     barOn();return;
   }
+  if(drawerOpen()&&(k==='Escape'||k==='Backspace'||k==='GoBack')){ev.preventDefault();drawer(false);return}
+  var haf=document.activeElement;
+  if(haf&&haf.closest&&haf.closest('#hero')&&k==='ArrowUp'){
+    ev.preventDefault();
+    var nbb=document.querySelector('#nav .nb.on')||document.querySelector('#nav .nb');
+    if(nbb){nbb.focus();try{nbb.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}}
+    return;
+  }
   if($('login').classList.contains('on'))return;
   /* the continue row is a real row on the home screen: rail -> row, row -> grid, grid -> row */
   var bf2=document.activeElement;
   var inRow=!!(bf2&&bf2.classList&&bf2.classList.contains('row'));
   var inCont=!!(bf2&&bf2.classList&&bf2.classList.contains('cc'));
   var inGrid=!!(bf2&&bf2.classList&&bf2.classList.contains('card'));
-  if(inRow&&k==='ArrowLeft'){
-    ev.preventDefault();
-    if(cat==='__home'){
-      var h1=document.querySelector('#crow .cc')||document.querySelector('#homerows .hc');
-      if(h1){h1.focus();try{h1.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}}
-      return;
-    }
-    var c1=document.querySelector('#crow .cc');
-    if($('cwrap').classList.contains('on')&&c1){c1.focus();try{c1.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}}
-    else focusFirstCard();
+  if(inRow&&(k==='ArrowLeft'||k==='ArrowRight')){
+    ev.preventDefault();drawer(false);
+    var t1=document.querySelector('#hsecs .hc')||document.querySelector('#homeCont .cc')||$('heroPlay')||
+           document.querySelector('#grid .card')||document.querySelector('#crow .cc');
+    if(t1){t1.focus();try{t1.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}}
     return;
   }
   if(inCont&&k==='ArrowDown'){
-    ev.preventDefault();
     var g1=document.querySelector('#grid .card');
-    if(g1){g1.focus();try{g1.scrollIntoView({block:'nearest'})}catch(e){}}
+    if(g1){ev.preventDefault();g1.focus();try{g1.scrollIntoView({block:'nearest'})}catch(e){}return}
+  }
+  if(inCont&&k==='ArrowUp'&&$('homerows').classList.contains('on')){
+    ev.preventDefault();var hp=$('heroPlay');
+    if(hp){hp.focus();try{hp.scrollIntoView({block:'nearest'})}catch(e){}}
     return;
   }
   if(inCont&&(k==='ArrowLeft'||k==='ArrowRight')){ev.preventDefault();navMove(k==='ArrowLeft'?-1:1,0);return}
@@ -667,12 +802,16 @@ function drawer(on){
   var a=document.querySelector('aside'); if(!a)return;
   a.classList.toggle('open',!!on);
   var sc=$('scrim'); if(sc)sc.classList.toggle('on',!!on);
+  if(on){setTimeout(function(){var f=a.querySelector('#rows .row.sel')||a.querySelector('#rows .row');if(f)f.focus()},40)}
+  else{var b=$('bcats');if(b&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest('aside'))b.focus()}
 }
+function drawerOpen(){var a=document.querySelector('aside');return !!(a&&a.classList.contains('open'))}
 
 var TABS=[['live','بث مباشر'],['vod','أفلام'],['series','مسلسلات']];
-function start(){show('browse');cat='__home';renderKinds();renderRows();
+function start(){show('browse');cat='__home';renderKinds();renderRows();setNav();renderGrid();
   if(cat==='__home')loadHome();else loadTab();
-  $('epgWrap').style.display=(creds&&creds.kind==='m3u')?'none':''}
+  var ew=$('epgWrap');if(ew)ew.style.display=(creds&&creds.kind==='m3u')?'none':'';
+  setTimeout(function(){if(!document.activeElement||document.activeElement===document.body)focusFirstCard()},120)}
 function renderKinds(){
   var box=$('kinds');box.innerHTML='';
   TABS.forEach(function(t){
@@ -680,6 +819,20 @@ function renderKinds(){
     b.onclick=function(){if(tab===t[0])return;tab=t[0];cat=null;sub=null;query='';$('q2').value='';renderKinds();renderRows();loadTab()};
     box.appendChild(b);
   });
+}
+function setNav(){
+  var on=cat==='__home'?'nbHome':(cat==='__fav'?'nbFav':(tab==='live'?'nbLive':tab==='vod'?'nbVod':'nbSeries'));
+  ['nbHome','nbLive','nbVod','nbSeries','nbFav'].forEach(function(id){var b=$(id);if(b)b.classList.toggle('on',id===on)});
+}
+function navGo(t,home){
+  if(home){
+    cat='__home';sub=null;query='';catQuery='';$('q2').value='';
+    $('hsearch').classList.remove('on');$('btitle').style.display='';
+    renderRows();renderGrid();setNav();focusFirstCard();return;
+  }
+  tab=t;cat='__all';sub=null;query='';catQuery='';$('q2').value='';
+  $('hsearch').classList.remove('on');$('btitle').style.display='';
+  renderKinds();renderRows();setNav();loadTab();focusFirstCard();
 }
 function items(){return data[tab]||[]}
 var viewCache={k:null,list:null},countCache={};
@@ -808,6 +961,7 @@ function renderRows(){
   if(!sel&&box.firstChild)box.firstChild.classList.add('sel');
   var tn=secTitle();
   if(!sub){$('btitle').textContent=tn;$('btitle').style.display=$('hsearch').classList.contains('on')?'none':''}
+  setNav();
 }
 function secTitle(){
   var L=tab==='live'?{all:'الكل',fav:'المفضلة',cont:'سجل القنوات',nw:'أضيف حديثاً'}
@@ -822,7 +976,7 @@ function secTitle(){
 }
 function focusFirstCard(){
   if(cat==='__home'){
-    var hc=document.querySelector('#homerows .hc')||document.querySelector('#crow .cc');
+    var hc=$('heroPlay')||document.querySelector('#homeCont .cc')||document.querySelector('#hsecs .hc');
     if(hc){hc.focus();try{hc.scrollIntoView({block:'nearest'})}catch(e){}return}
   }
   var first=document.querySelector('#grid .card');
@@ -915,46 +1069,146 @@ function ensureTab(t){
     api(catAct).then(function(j){cats[t]=Array.isArray(j)?j:[]}).catch(function(){cats[t]=[]})
   ]).then(function(){countCache={};viewCache={k:null,list:null}});
 }
+/* ---------- home: hero + continue watching + a row per section ---------- */
+function addedTs(it){
+  if(!it)return 0;
+  var a=it.added||it.last_modified||0;
+  if(typeof a==='string'&&isNaN(Number(a))){var t=Date.parse(String(a).replace(' ','T'));return isNaN(t)?0:Math.floor(t/1000)}
+  var n=Number(a)||0;return n>1e12?Math.floor(n/1000):n;
+}
+function favKey(it,t){return String(t||tab)+'|'+(it.stream_id||it.series_id||it.id||it.url)}
+var heroIt=null,heroTab='',heroKey='',heroInfo={};
+function heroPick(){
+  var best=null,bt='',ba=-1;
+  ['series','vod'].forEach(function(t){
+    (data[t]||[]).forEach(function(it){
+      var a=addedTs(it);
+      if(a>ba){ba=a;best=it;bt=t}
+    });
+  });
+  if(!best){heroIt=null;heroTab='';heroKey='';return}
+  heroIt=best;heroTab=bt;heroKey=bt+'|'+(best.stream_id||best.series_id||best.name);
+}
+function heroLoadInfo(){
+  if(!heroIt||!creds||creds.kind==='m3u')return;
+  var k=heroKey;
+  if(heroInfo[k]!==undefined)return;
+  heroInfo[k]=null;
+  var p=heroTab==='series'?api('get_series_info','series_id='+encodeURIComponent(heroIt.series_id))
+                          :api('get_vod_info','vod_id='+encodeURIComponent(heroIt.stream_id));
+  p.then(function(j){
+    var inf=(j&&j.info)||{};
+    heroInfo[k]={plot:String(inf.plot||inf.description||''),
+      year:String(inf.releasedate||inf.releaseDate||inf.release_date||'').slice(0,4),
+      genre:String(inf.genre||'')};
+    if(k===heroKey)renderHero();
+  }).catch(function(){heroInfo[k]={plot:'',year:'',genre:''};if(k===heroKey)renderHero()});
+}
+function renderHero(){
+  var box=$('hero');
+  if(!box)return;
+  if(!heroIt){box.style.display='none';return}
+  box.style.display='';
+  var it=heroIt,img=posterOf(it),hi=heroInfo[heroKey];
+  $('heroImg').style.backgroundImage=img?('url("'+String(img).replace(/"/g,'%22')+'")'):'none';
+  $('heroTitle').textContent=it.name||it.title||'—';
+  var catName='';
+  (cats[heroTab]||[]).forEach(function(c){if(String(c.category_id)===String(it.category_id))catName=c.category_name||''});
+  var m=$('heroMeta');m.innerHTML='';
+  var rt=ratingOf(it);
+  if(rt)m.appendChild(el('span','rt','★ '+rt));
+  var yr=(hi&&hi.year&&/^\d{4}$/.test(hi.year))?hi.year:'';
+  if(yr)m.appendChild(el('span','','سنة '+yr));
+  if(catName)m.appendChild(el('span','',catName));
+  var ad=addedTs(it);
+  if(ad)m.appendChild(el('span','','أضيف '+ago(ad)));
+  if(!yr)m.appendChild(el('span','',heroTab==='series'?'مسلسل':'فيلم'));
+  var pl=(hi&&hi.plot)?hi.plot:'';
+  $('heroPlot').textContent=pl;
+  $('heroPlot').style.display=pl?'':'none';
+  $('heroBadge').textContent=heroTab==='series'?'مسلسل جديد على ساجو':'فيلم جديد على ساجو';
+  var isF=!!favs()[favKey(it,heroTab)];
+  $('heroMy').textContent=isF?'✓ في قائمتي':'＋ قائمتي';
+  heroLoadInfo();
+}
+$('heroPlay').onclick=function(){if(heroIt)openItem(heroIt,heroTab)};
+$('heroMy').onclick=function(){
+  if(!heroIt)return;
+  var f=favs(),k=favKey(heroIt,heroTab);
+  if(f[k]){delete f[k];toast('اتشال من قائمتي')}
+  else{f[k]={n:heroIt.name||heroIt.title||'',p:posterOf(heroIt),t:heroTab,c:heroIt.category_id};toast('اتضاف لقائمتي')}
+  kvSet('iptv-fav',f);renderHero();renderRows();
+};
+function openItem(it,t){
+  tab=t;cat=null;sub=null;query='';$('q2').value='';
+  renderKinds();renderRows();setNav();loadTab();
+  setTimeout(function(){pick(it)},40);
+}
+function renderHomeCont(){
+  var block=$('hcontBlock'),row=$('homeCont');
+  if(!block||!row)return;
+  var list=cont().filter(function(x){return (x.pos||0)>15});
+  list.sort(function(a,b){return (b.at||0)-(a.at||0)});
+  row.innerHTML='';
+  if(!list.length){block.style.display='none';$('hcontN').textContent='';return}
+  block.style.display='';
+  $('hcontN').textContent='('+num(list.length)+')';
+  list.slice(0,24).forEach(function(x){
+    var b=el('button','cc'),ph=el('div','ph');
+    if(x.p){var im=document.createElement('img');im.loading='lazy';im.src=x.p;
+      im.onerror=function(){this.style.display='none'};ph.appendChild(im)}
+    else ph.appendChild(el('div','noimg','بدون صورة'));
+    var pb=el('div','pb'),bar=document.createElement('i');
+    var pct=x.d?Math.min(100,Math.max(3,Math.round((x.pos||0)/x.d*100))):3;
+    bar.style.width=pct+'%';pb.appendChild(bar);ph.appendChild(pb);
+    b.appendChild(ph);
+    b.appendChild(el('div','cap',x.n||'—'));
+    var left=x.d?Math.max(0,Math.round((x.d-(x.pos||0))/60)):0;
+    b.appendChild(el('div','sub',left?('فاضل '+left+' دقيقة'):''));
+    b._c=x;
+    b.onclick=function(){resumeCont(this._c)};
+    row.appendChild(b);
+  });
+}
 function loadHome(){
-  var box=$('homerows');
-  if(box)box.innerHTML='<div class="msg">بيحمّل الأقسام…</div>';
+  var secs=$('hsecs');
+  if(secs)secs.innerHTML='<div class="msg">بيحمّل الأقسام…</div>';
   if(creds&&creds.kind==='m3u'){renderHome();return}
   Promise.all([ensureTab('series'),ensureTab('vod')]).then(function(){renderHome()});
 }
 function homeCard(it,t){
-  var b=el('button','hc'),ph=el('div','ph'),img=posterOf(it);
+  var b=el('button','hc land'),ph=el('div','ph'),img=posterOf(it);
   if(img){var im=document.createElement('img');im.loading='lazy';im.src=img;
     im.onerror=function(){this.style.display='none'};ph.appendChild(im)}
   else ph.appendChild(el('div','noimg','بدون صورة'));
   var rt=ratingOf(it);if(rt)ph.appendChild(el('span','rate',rt));
+  var ov=el('div','ov');
+  ov.appendChild(el('div','ot',it.name||it.title||'—'));
+  var bits=[];if(rt)bits.push('★ '+rt);
+  var ad=addedTs(it);if(ad)bits.push('أضيف '+ago(ad));
+  ov.appendChild(el('div','os',bits.join(' · ')));
+  ph.appendChild(ov);
   b.appendChild(ph);
   b.appendChild(el('div','cap',it.name||it.title||'—'));
-  var ad=Number(it.added)||Number(it.last_modified)||0;
-  if(ad)b.appendChild(el('div','sub','أضيف '+ago(ad)));
-  b.onclick=function(){
-    tab=t;cat=null;sub=null;query='';$('q2').value='';
-    renderKinds();renderRows();loadTab();
-    setTimeout(function(){pick(it)},40);
-  };
+  b._it=it;b._t=t;
+  b.onclick=function(){openItem(this._it,this._t)};
   return b;
 }
 function renderHome(){
   var box=$('homerows');
   if(!box)return;
-  box.innerHTML='';
+  box.classList.add('on');
+  heroPick();renderHero();renderHomeCont();
+  var secs=$('hsecs');
+  if(!secs)return;
+  secs.innerHTML='';
   var made=0;
   [['series','مسلسلات'],['vod','أفلام']].forEach(function(sec){
     var t=sec[0],list=data[t]||[],cs=cats[t]||[];
     if(!list.length)return;
     var byCat={};
-    list.forEach(function(it){
-      var c=String(it.category_id==null?'':it.category_id);
-      (byCat[c]=byCat[c]||[]).push(it);
-    });
-    Object.keys(byCat).forEach(function(c){
-      byCat[c].sort(function(a,b){
-        return (Number(b.added)||Number(b.last_modified)||0)-(Number(a.added)||Number(a.last_modified)||0)});
-    });
+    list.forEach(function(it){var c=String(it.category_id==null?'':it.category_id);(byCat[c]=byCat[c]||[]).push(it)});
+    Object.keys(byCat).forEach(function(c){byCat[c].sort(function(a,b){return addedTs(b)-addedTs(a)})});
     cs.forEach(function(c){
       var arr=byCat[String(c.category_id)]||[];
       if(!arr.length)return;
@@ -966,10 +1220,10 @@ function renderHome(){
       var strip=el('div','hstrip');
       arr.slice(0,20).forEach(function(it){strip.appendChild(homeCard(it,t))});
       row.appendChild(strip);
-      box.appendChild(row);
+      secs.appendChild(row);
     });
   });
-  if(!made)box.innerHTML='<div class="msg">مفيش أقسام لسه — افتح تاب الأفلام أو المسلسلات الأول</div>';
+  if(!made)secs.innerHTML='<div class="msg">مفيش أقسام لسه — افتح تاب الأفلام أو المسلسلات الأول</div>';
 }
 function renderGrid(){
   renderCont();
@@ -979,6 +1233,8 @@ function renderGrid(){
   var gh=$('ghead');if(gh&&home){gh.classList.remove('on')}
   var gridEl=$('grid');
   if(gridEl)gridEl.style.display=home?'none':'';
+  var cw=$('cwrap');
+  if(cw&&home)cw.classList.remove('on');
   if(home){renderHome();return}
   var grid=$('grid');grid.innerHTML='';shown=0;
   grid.className='grid'+(tab==='live'?' logos':'');
@@ -1043,26 +1299,35 @@ $('bsearch').onclick=function(){
   if(on)$('q2').focus();else{query='';$('q2').value='';renderGrid()}
 };
 $('bback').onclick=function(){goBack()};
-if($('menu2'))$('menu2').onclick=function(){drawer(!document.querySelector('aside').classList.contains('open'))};
+$('nbHome').onclick=function(){navGo(null,true)};
+$('nbLive').onclick=function(){navGo('live',false)};
+$('nbVod').onclick=function(){navGo('vod',false)};
+$('nbSeries').onclick=function(){navGo('series',false)};
+$('nbFav').onclick=function(){tab=tab||'vod';cat='__fav';sub=null;renderRows();renderGrid();setNav();focusFirstCard()};
+$('bcats').onclick=function(){drawer(!drawerOpen())};
+if($('acatClose'))$('acatClose').onclick=function(){drawer(false)};
+if($('menu2'))$('menu2').onclick=function(){drawer(!drawerOpen())};
 if($('scrim'))$('scrim').onclick=function(){drawer(false)};
 $('bmenu').onclick=function(){openMenu()};
 window.iptvBack=function(){
   if($('menu').classList.contains('on')){closeMenu();return '1'}
   if($('epg').classList.contains('on')){closeEpg();return '1'}
   if($('acct').classList.contains('on')){closeAccts();return '1'}
+  if(drawerOpen()){drawer(false);return '1'}
   if($('player').classList.contains('on')){saveProgress();show('browse');renderRows();renderGrid();focusFirstCard();return '1'}
   if(sub){sub=null;$('btitle').textContent='IPTV';renderGrid();focusFirstCard();return '1'}
   if($('hsearch').classList.contains('on')){$('bsearch').click();return '1'}
-  if(cat!=null){cat=null;renderRows();renderGrid();focusFirstCard();return '1'}
+  if(cat!=null&&cat!=='__home'){cat=null;renderRows();renderGrid();focusFirstCard();return '1'}
   return '0';
 };
 function goBack(){
+  if(drawerOpen()){drawer(false);return}
   if($('epg').classList.contains('on')){closeEpg();return}
   if($('acct').classList.contains('on')){closeAccts();return}
   if($('menu').classList.contains('on')){closeMenu();return}
   if(sub){sub=null;$('btitle').textContent='IPTV';renderGrid();focusFirstCard();return}
   if($('hsearch').classList.contains('on')){$('bsearch').click();return}
-  if(cat!=null){cat=null;renderRows();renderGrid();focusFirstCard();return}
+  if(cat!=null&&cat!=='__home'){cat=null;renderRows();renderGrid();focusFirstCard();return}
   try{if(window.Android&&Android.iptvMixed)Android.iptvMixed(false)}catch(e){}
   try{if(window.Android&&Android.iptvExit){Android.iptvExit();return}}catch(e){}
   try{location.href='index.html'}catch(e){}
@@ -1078,8 +1343,6 @@ function openMenu(){
   }
   addMenu('الحسابات (تبديل/إضافة)',function(){closeMenu();openAccts()});
   addMenu('اختبار سرعة السيرفرات',function(){closeMenu();speedTest()});
-  addMenu(window.Android&&Android.playNative?(webForced()?'تشغيل على المشغل الأصلي (ExoPlayer)':'تشغيل على مشغل الويب'):'المشغل: الويب فقط',function(){closeMenu();
-    kvSet('iptv-web',!webForced());toast(webForced()?'هيشتغل على مشغل الويب':'هيشتغل على المشغل الأصلي (ExoPlayer)')});
   addMenu('التنبيهات ('+rems().filter(function(x){return !x.fired&&x.st>Math.floor(Date.now()/1000)-600}).length+')',function(){closeMenu();openRems()});
   addMenu('تحقق من وجود تحديث',function(){closeMenu();
     try{if(window.Android&&Android.checkUpdate){Android.checkUpdate();toast('بيفحص التحديث…')}else toast('مش متاح')}catch(e){}});
@@ -1231,7 +1494,7 @@ function candidates(url,alts){
   (alts||[]).forEach(function(a){add(a,'native');if(window.Hls&&/\.m3u8(\?|$)/i.test(a))add(a,'hls')});
   return out;
 }
-function webForced(){try{return kvGet('iptv-web',false)===true}catch(e){return false}}
+function webForced(){return false}   /* the native player is the only player; web is a last-resort fallback */
 function nativePlay(url,title,it){
   if(!(window.Android&&Android.playNative)||window.__forceWeb||webForced())return false;
   var pos=0;
@@ -1276,7 +1539,7 @@ window.iptvPlayerFallback=function(u,t){
 };
 function play(url,title,it,alts,ch){
   if(nativePlay(url,title,it))return;
-  show('player');$('ptitle').textContent=title||'';try{$('pweb').style.display=''}catch(e){}barOn();
+  show('player');$('ptitle').textContent=title||'';barOn();
   var pgc=ch||(tab==='live'?it:null);
   if(pgc&&creds&&creds.kind!=='m3u')setTimeout(function(){pepgStart(pgc)},400);
   var v=$('v');
@@ -1370,11 +1633,47 @@ function saveProgress(){
   kvSet('iptv-cont',c.slice(0,40));
 }
 setInterval(function(){if($('player').classList.contains('on'))saveProgress()},8000);
-$('v').ontimeupdate=function(){$('ptime').textContent=fmt(this.currentTime)};
+$('v').ontimeupdate=function(){pTick()};
+$('v').ondurationchange=function(){pTick()};
+function pTick(){
+  var v=$('v'),cur=v.currentTime||0,dur=v.duration||0;
+  $('ptime').textContent=fmt(cur)+' / '+(dur?fmt(dur):'0:00');
+  $('pfill').style.width=(dur?Math.min(100,Math.max(0,cur/dur*100)):0)+'%';
+}
 $('back').onclick=function(){saveProgress();show('browse');renderRows();renderGrid()};
 $('pp').onclick=function(){var v=$('v');if(v.paused)v.play();else v.pause()};
-$('b10').onclick=function(){$('v').currentTime=Math.max(0,$('v').currentTime-10)};
-$('f10').onclick=function(){$('v').currentTime=$('v').currentTime+10};
+$('b30').onclick=function(){$('v').currentTime=Math.max(0,$('v').currentTime-30);pTick()};
+$('f30').onclick=function(){$('v').currentTime=$('v').currentTime+30;pTick()};
+/* size: fill the screen (crop) or keep the whole frame */
+function pSz(){try{return kvGet('iptv-size','fill')}catch(e){return 'fill'}}
+function pSzApply(){
+  var f=pSz();$('v').style.objectFit=f==='fill'?'cover':'contain';
+  $('psz').textContent=f==='fill'?'المقاس: ملء':'المقاس: بدون قص';
+}
+$('psz').onclick=function(){kvSet('iptv-size',pSz()==='fill'?'fit':'fill');pSzApply();barOn();
+  toast(pSz()==='fill'?'المقاس: بيملا الشاشة':'المقاس: الصورة كاملة بدون قص')};
+/* volume: the player's own audio level, adjusted from the remote */
+function pVol(){var x=Number(kvGet('iptv-vol',1));if(isNaN(x))x=1;return Math.min(1,Math.max(0,x))}
+function pVolApply(save){
+  var x=pVol();try{$('v').volume=x}catch(e){}
+  $('pvolN').textContent=Math.round(x*100)+'٪';
+  $('pvolFill').style.width=Math.round(x*100)+'%';
+  if(save)kvSet('iptv-vol',x);
+}
+function pVolStep(d){
+  var x=Math.min(1,Math.max(0,Math.round((pVol()+d)*100)/100));
+  kvSet('iptv-vol',x);pVolApply();barOn();pVolShow(true);
+}
+var pvolTimer=null;
+function pVolShow(on){
+  $('pvolBox').classList.toggle('on',!!on);
+  clearTimeout(pvolTimer);
+  if(on)pvolTimer=setTimeout(function(){pVolShow(false)},3000);
+}
+$('pvol').onclick=function(){pVolShow(!$('pvolBox').classList.contains('on'));pVolApply();barOn()};
+$('pvolUp').onclick=function(){pVolStep(0.1)};
+$('pvolDn').onclick=function(){pVolStep(-0.1)};
+pSzApply();pVolApply();
 /* ---------- quality: only the levels the HLS manifest really has ---------- */
 var qLevel=-1;   // -1 = auto
 function qHeights(){
@@ -1390,7 +1689,7 @@ function qUpdate(){
   b.style.display='';
   var cur=null;
   for(var i=0;i<hs.length;i++)if(hs[i].i===qLevel)cur=hs[i];
-  b.textContent='الجودة: '+((qLevel<0||!cur)?'تلقائي':(cur.h+'p'));
+  b.textContent='⚙ الجودة: '+((qLevel<0||!cur)?'تلقائي':(cur.h+'p'));
 }
 $('pq').onclick=function(){
   var hs=qHeights();
@@ -1410,7 +1709,7 @@ function barOn(){if($('player').classList.contains('on')===false)return;
   hideTimer=setTimeout(function(){
     var af=document.activeElement;
     if(af&&af.closest&&af.closest('#pbar')){try{af.blur()}catch(_){}}   // never leave the remote on a hidden button
-    $('pbar').classList.remove('on');$('pepg').classList.remove('on');
+    $('pbar').classList.remove('on');$('pepg').classList.remove('on');try{pVolShow(false)}catch(e){}
     if(pepgOn){pepgOn=false;pepgDone=true}},7000)}
 document.addEventListener('mousemove',function(){if($('player').classList.contains('on'))barOn()});
 

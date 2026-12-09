@@ -67,6 +67,9 @@ public class PlayerActivity extends Activity {
     private boolean panelOpen = false;
     private android.content.SharedPreferences prefs;
     private TextView firstPill;
+    private LinearLayout volBox;
+    private SeekBar volSeek;
+    private TextView volLabel;
     private int aspect = 0;   // 0 fit, 1 fill(zoom), 2 stretch, 3 zoom-width
     private int bufMode = 0;  // 0 auto, 1 fast, 2 stable
     private TextView qualityPill;
@@ -97,55 +100,88 @@ public class PlayerActivity extends Activity {
         view.setResizeMode(resizeModeFor(aspect));
         root.addView(view, new FrameLayout.LayoutParams(-1, -1));
 
-        // bottom bar: guide line (first show only), channel name + position, progress, controls
+        // ONE row holds everything: buttons, position, progress line and the title side by side.
+        // Nothing sits underneath it. In RTL the first child is the rightmost one.
         bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.VERTICAL);
-        bar.setBackgroundColor(0xCC000000);
-        bar.setPadding(40, 20, 40, 22);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBackgroundColor(0xE6000000);
+        bar.setPadding(34, 12, 34, 14);
         FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
         root.addView(bar, bp);
 
-        barGuide = new TextView(this);
-        barGuide.setTextColor(0xFFFFD54F);
-        barGuide.setTextSize(14);
-        barGuide.setPadding(0, 0, 0, 8);
-        barGuide.setVisibility(View.GONE);
-        bar.addView(barGuide);
+        bar.addView(pill("رجوع", v -> { setResult(RESULT_OK, new Intent()); finish(); }));
+        firstPill = pill("\u23EA  ٣٠ ث", v -> jump(-30000));
+        bar.addView(firstPill);
+        bar.addView(pill("تشغيل / إيقاف", v -> togglePlay()));
+        bar.addView(pill("٣٠ ث  \u23E9", v -> jump(30000)));
+        qualityPill = pill("\u2699 الجودة", v -> openQuality());
+        qualityPill.setVisibility(View.GONE);   // shown only when the stream really carries more than one quality
+        bar.addView(qualityPill);
+        bar.addView(pill("المقاس", v -> openSettings()));
+        bar.addView(pill("\uD83D\uDD0A الصوت", v -> toggleVol()));
 
-        LinearLayout row1 = new LinearLayout(this);
-        row1.setOrientation(LinearLayout.HORIZONTAL);
-        row1.setGravity(Gravity.CENTER_VERTICAL);
-        barTitle = new TextView(this);
-        barTitle.setTextColor(Color.WHITE);
-        barTitle.setTextSize(17);
-        barTitle.setSingleLine(true);
-        row1.addView(barTitle, new LinearLayout.LayoutParams(0, -2, 1f));
         barTime = new TextView(this);
-        barTime.setTextColor(0xFFB0BEC5);
-        barTime.setTextSize(14);
-        row1.addView(barTime);
-        bar.addView(row1);
+        barTime.setTextColor(0xFFD5DBE1);
+        barTime.setTextSize(15);
+        barTime.setSingleLine(true);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
+        tp.setMargins(16, 0, 12, 0);
+        bar.addView(barTime, tp);
 
         barSeek = new SeekBar(this);
         barSeek.setFocusable(false);
         barSeek.setEnabled(false);
         barSeek.setMax(1000);
-        bar.addView(barSeek, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams sp2 = new LinearLayout.LayoutParams(0, -2, 1f);
+        sp2.setMargins(0, 0, 14, 0);
+        bar.addView(barSeek, sp2);
 
-        LinearLayout row2 = new LinearLayout(this);
-        row2.setOrientation(LinearLayout.HORIZONTAL);
-        row2.setGravity(Gravity.CENTER);
-        firstPill = pill("\u23EA  ١٠ ث", v -> jump(-10000));
-        row2.addView(firstPill);
-        row2.addView(pill("تشغيل / إيقاف", v -> togglePlay()));
-        row2.addView(pill("١٠ ث  \u23E9", v -> jump(10000)));
-        row2.addView(pill("المقاس", v -> openSettings()));
-        qualityPill = pill("الجودة", v -> openQuality());
-        qualityPill.setVisibility(View.GONE);   // shown only when the stream really carries more than one quality
-        row2.addView(qualityPill);
-        row2.addView(pill("مشغل الويب", v -> toWeb()));
-        row2.addView(pill("رجوع", v -> { setResult(RESULT_OK, new Intent()); finish(); }));
-        bar.addView(row2);
+        barTitle = new TextView(this);
+        barTitle.setTextColor(0xFFAEB9C3);
+        barTitle.setTextSize(14);
+        barTitle.setSingleLine(true);
+        barTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        barTitle.setMaxWidth(200);
+        bar.addView(barTitle, new LinearLayout.LayoutParams(-2, -2));
+
+        // the first-show guide floats above the bar: it is not a second row inside it
+        barGuide = new TextView(this);
+        barGuide.setTextColor(0xFFFFD54F);
+        barGuide.setTextSize(14);
+        barGuide.setPadding(34, 6, 34, 6);
+        barGuide.setVisibility(View.GONE);
+        FrameLayout.LayoutParams gp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        gp.bottomMargin = 150;
+        root.addView(barGuide, gp);
+
+        // volume: the player's own level, adjusted with the remote from the single row
+        volBox = new LinearLayout(this);
+        volBox.setOrientation(LinearLayout.VERTICAL);
+        volBox.setBackgroundColor(0xF20D1216);
+        volBox.setPadding(30, 20, 30, 22);
+        volBox.setVisibility(View.GONE);
+        volLabel = new TextView(this);
+        volLabel.setTextColor(Color.WHITE);
+        volLabel.setTextSize(16);
+        volBox.addView(volLabel);
+        volSeek = new SeekBar(this);
+        volSeek.setMax(100);
+        volSeek.setFocusable(true);
+        volSeek.setFocusableInTouchMode(true);
+        volSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar sb, int value, boolean fromUser) {
+                try { prefs.edit().putFloat("vol", Math.max(0, Math.min(100, value)) / 100f).apply(); } catch (Exception ignored) { }
+                applyVol();
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) { }
+            @Override public void onStopTrackingTouch(SeekBar sb) { }
+        });
+        volBox.addView(volSeek, new LinearLayout.LayoutParams(520, -2));
+        FrameLayout.LayoutParams vbx = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.RIGHT);
+        vbx.bottomMargin = 150;
+        vbx.setMarginEnd(34);
+        root.addView(volBox, vbx);
 
         panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
@@ -206,6 +242,7 @@ public class PlayerActivity extends Activity {
                 .build();
         view.setPlayer(player);
         player.setHandleAudioBecomingNoisy(true);
+        applyVol();   // the level the user set with the الصوت button
 
         player.addAnalyticsListener(new AnalyticsListener() {
             @Override public void onDroppedVideoFrames(EventTime t, int n, long elapsedMs) { dropped += n; }
@@ -332,6 +369,33 @@ public class PlayerActivity extends Activity {
         try { pos = player.getCurrentPosition(); } catch (Exception ignored) { }
         seekTarget = Math.max(0, pos + deltaMs);
         applySeekTarget();
+        barOn(false);
+    }
+
+    private float vol() {
+        float v = 1f;
+        try { v = prefs.getFloat("vol", 1f); } catch (Exception ignored) { }
+        return Math.max(0f, Math.min(1f, v));
+    }
+
+    private void applyVol() {
+        float v = vol();
+        try { if (player != null) player.setVolume(v); } catch (Exception ignored) { }
+        if (volLabel != null) volLabel.setText("الصوت: " + Math.round(v * 100) + "٪  —  يمين/شمال بالريموت");
+    }
+
+    private void toggleVol() {
+        if (volBox == null) return;
+        if (volBox.getVisibility() == View.VISIBLE) { closeVol(); return; }
+        try { volSeek.setProgress(Math.round(vol() * 100)); } catch (Exception ignored) { }
+        applyVol();
+        volBox.setVisibility(View.VISIBLE);
+        try { volSeek.requestFocus(); } catch (Exception ignored) { }
+        ui.removeCallbacks(barOff);
+    }
+
+    private void closeVol() {
+        if (volBox != null) volBox.setVisibility(View.GONE);
         barOn(false);
     }
 
@@ -723,6 +787,11 @@ public class PlayerActivity extends Activity {
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         int c = e.getKeyCode();
+        // while the volume slider is open the remote belongs to it (left/right changes the level)
+        if (volBox != null && volBox.getVisibility() == View.VISIBLE && volBox.hasFocus()) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN && c == KeyEvent.KEYCODE_BACK) { closeVol(); return true; }
+            return super.dispatchKeyEvent(e);
+        }
         // the bottom bar must never trap the remote: up (or back) always returns to the video
         if (e.getAction() == KeyEvent.ACTION_DOWN && !panelOpen && bar.hasFocus()
                 && (c == KeyEvent.KEYCODE_DPAD_UP || c == KeyEvent.KEYCODE_BACK)) {
