@@ -182,6 +182,8 @@ main{flex:1;overflow-y:auto;overflow-x:hidden;padding:clamp(10px,1.6vh,20px) cla
 #heroPlay{background:#fff;color:#0b0b0d}
 #heroMy{background:#ffffff1f;color:#fff;border:2px solid #ffffff55}
 #heroPlay:focus,#heroMy:focus{outline:3px solid var(--teal);outline-offset:2px}
+.hero .himg,.hero .hcopy{transition:opacity .26s ease,transform .26s ease}
+#hero.hswap .himg,#hero.hswap .hcopy{opacity:0;transform:translateY(8px)}
 .hblock{margin:0 0 clamp(8px,1.3vh,16px)}
 .hblock .chead{display:flex;align-items:baseline;gap:8px;margin:0 0 2px;font-weight:900;font-size:clamp(14px,2vh,22px)}
 .hblock .chead span{color:var(--dim);font-weight:700;font-size:clamp(11px,1.4vh,15px)}
@@ -1067,21 +1069,39 @@ function epBase(n){
   var m=v.match(/^(.*?)[\s\-–—_:.]*(?:S\d{1,2}\s*[Ee]\d{1,3}|[Ee]\d{1,3}|الحلقة\s*\d+|حلقة\s*\d+|\d{1,3}\s*حلقة)\s*$/);
   return m&&m[1]?m[1].replace(/[\s\-–—_:.]+$/,''):'';
 }
-/* a provider can list every episode as its own "series"; show the real series once */
+/* a provider can list every episode, and every season/part, as its own "series".
+   Show one card per show, keep the other ids so the series page can list all seasons. */
+var __serGroups={};
+function seriesBase(n){
+  var v=epBase(n)||String(n||'');
+  v=v.replace(/[\s\-–—_:.]*(?:ج|الجزء|جزء|الموسم|موسم|part|season)\s*\d{1,2}\s*$/i,'');
+  v=v.replace(/[\s\-–—_:.]*S\d{1,2}\s*$/i,'');
+  return v.replace(/[\s\-–—_:.]+$/,'');
+}
+function seriesGroup(it){
+  var g=__serGroups[normAr(seriesBase(it.name||it.title||''))];
+  return (g&&g.length)?g:[it];
+}
 function foldEpisodes(list,t){
   t=t||tab;
   if(t!=='series')return list;
   var real={};
   list.forEach(function(it){var b=epBase(it.name||it.title||'');if(!b)real[normAr(it.name||it.title||'')]=1});
-  var keys=Object.keys(real);
-  if(!keys.length)return list;
-  return list.filter(function(it){
+  var hasReal=Object.keys(real).length>0;
+  var kept=[],seen={};
+  list.forEach(function(it){
     var n=it.name||it.title||'',b=epBase(n);
-    if(!b)return true;
-    var bn=normAr(b);
-    if(!real[bn])return true;   // nothing better to open: keep it reachable
-    return false;               // the real series card is already in the list
+    if(b&&hasReal&&real[normAr(b)])return;         // an episode card: the real series card is here
+    var key=normAr(seriesBase(n));
+    if(key&&seen[key]){                            // another season/part of a show already listed
+      (__serGroups[key]=__serGroups[key]||[]).push(it);
+      return;
+    }
+    if(key)seen[key]=1;
+    if(key)(__serGroups[key]=__serGroups[key]||[]).push(it);
+    kept.push(it);
   });
+  return kept;
 }
 function catNameOf(cid){
   var out='';(cats[tab]||[]).forEach(function(c){if(String(c.category_id)===String(cid))out=c.category_name||''});
@@ -1186,16 +1206,38 @@ function addedTs(it){
 }
 function favKey(it,t){return String(t||tab)+'|'+(it.stream_id||it.series_id||it.id||it.url)}
 var heroIt=null,heroTab='',heroKey='',heroInfo={};
+var heroList=[],heroIdx=0,heroTimer=null,heroHold=false;
 function heroPick(){
-  var best=null,bt='',ba=-1;
+  var all=[];
   ['series','vod'].forEach(function(t){
     (data[t]||[]).forEach(function(it){
-      var a=addedTs(it);
-      if(a>ba){ba=a;best=it;bt=t}
+      var a=addedTs(it);if(!a)return;
+      var cid=String(it.category_id==null?'':it.category_id),cn='';
+      (cats[t]||[]).forEach(function(c){if(String(c.category_id)===cid)cn=c.category_name||''});
+      if(langOk(it,cn))all.push({it:it,t:t,a:a});
     });
   });
-  if(!best){heroIt=null;heroTab='';heroKey='';return}
-  heroIt=best;heroTab=bt;heroKey=bt+'|'+(best.stream_id||best.series_id||best.name);
+  all.sort(function(x,y){return y.a-x.a});
+  heroList=all.slice(0,8);
+  heroIdx=0;
+  if(!heroList.length){heroIt=null;heroTab='';heroKey='';return}
+  setHero(0);
+}
+function setHero(i){
+  var x=heroList[i];
+  if(!x){heroIt=null;heroTab='';heroKey='';return}
+  heroIt=x.it;heroTab=x.t;heroKey=x.t+'|'+(x.it.stream_id||x.it.series_id||x.it.name);
+}
+function heroNext(){
+  if(heroHold||heroList.length<2)return;
+  var h=$('hero');if(!h)return;
+  h.classList.add('hswap');
+  setTimeout(function(){
+    heroIdx=(heroIdx+1)%heroList.length;
+    setHero(heroIdx);
+    if(typeof renderHero==='function')renderHero();
+    h.classList.remove('hswap');
+  },260);
 }
 function heroLoadInfo(){
   if(!heroIt||!creds||creds.kind==='m3u')return;
@@ -1240,7 +1282,19 @@ function renderHero(){
   var isF=!!favs()[favKey(it,heroTab)];
   $('heroMy').textContent=isF?'✓ في قائمتي':'＋ قائمتي';
   heroLoadInfo();
+  clearTimeout(heroTimer);
+  if(heroList.length>1&&!heroHold)heroTimer=setTimeout(heroNext,7000);
 }
+/* the hero rotates on its own; it stops while the remote is on it */
+(function(){
+  var h=document.getElementById('hero');
+  if(!h)return;
+  h.addEventListener('focusin',function(){heroHold=true;clearTimeout(heroTimer)});
+  h.addEventListener('focusout',function(){
+    heroHold=false;clearTimeout(heroTimer);
+    if(heroList.length>1)heroTimer=setTimeout(heroNext,7000);
+  });
+})();
 $('heroPlay').onclick=function(){if(heroIt)openItem(heroIt,heroTab)};
 $('heroMy').onclick=function(){
   if(!heroIt)return;
@@ -1519,11 +1573,19 @@ function streamUrl(it){
 function openSeries(it){
   var grid=$('grid');grid.innerHTML='<div class="msg wide">بيجيب الحلقات…</div>';
   $('btitle').textContent=it.name||'';
-  api('get_series_info','series_id='+encodeURIComponent(it.series_id)).then(function(j){
-    var seasons=(j&&j.episodes)||{},eps=[];
-    Object.keys(seasons).forEach(function(s){(seasons[s]||[]).forEach(function(e){
-      eps.push({season:s,episode:e.episode_num,title:e.title||('حلقة '+e.episode_num),
-        id:(e.id!=null?e.id:e.stream_id),ext:(e.container_extension||'mp4'),_ser:it.name})})});
+  var gids=[it.series_id];
+  seriesGroup(it).forEach(function(x){if(x&&x.series_id!=null&&String(x.series_id)!==String(it.series_id)&&gids.indexOf(x.series_id)<0)gids.push(x.series_id)});
+  Promise.all(gids.map(function(id){
+    return api('get_series_info','series_id='+encodeURIComponent(id)).catch(function(){return null});
+  })).then(function(js){
+    var eps=[];
+    js.forEach(function(j){
+      var seasons=(j&&j.episodes)||{};
+      Object.keys(seasons).forEach(function(s){(seasons[s]||[]).forEach(function(e){
+        eps.push({season:s,episode:e.episode_num,title:e.title||('حلقة '+e.episode_num),
+          id:(e.id!=null?e.id:e.stream_id),ext:(e.container_extension||'mp4'),_ser:it.name})})});
+    });
+    eps.sort(function(a,b){return (Number(a.season)||0)-(Number(b.season)||0)||(Number(a.episode)||0)-(Number(b.episode)||0)});
     sub=it.series_id;grid.innerHTML='';
     if(!eps.length){grid.innerHTML='<div class="msg wide">مفيش حلقات</div>';return}
     eps.forEach(function(e){
