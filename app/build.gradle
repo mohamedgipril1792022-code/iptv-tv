@@ -1,0 +1,46 @@
+plugins { id 'com.android.application' }
+
+// IPTV: the standalone app. Same page as Sajo's IPTV tile (web/iptv.html), its own shell, name and icon.
+android {
+    namespace 'com.shashti.iptv'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.shashti.iptv'
+        minSdk 21
+        targetSdk 34
+        versionCode 2
+        versionName '1.2'
+    }
+    signingConfigs {
+        shashti {
+            storeFile file('../app/shashti.keystore')
+            storePassword 'shashti123'
+            keyAlias 'shashti'
+            keyPassword 'shashti123'
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.shashti }
+        debug { signingConfig signingConfigs.shashti }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+    // the native player: ExoPlayer/Media3 (HLS + progressive), used as the main player
+    implementation 'androidx.media3:media3-exoplayer:1.4.1'
+    implementation 'androidx.media3:media3-exoplayer-hls:1.4.1'
+    implementation 'androidx.media3:media3-ui:1.4.1'
+}
+
+// the IPTV page and hls.js go inside this APK
+tasks.register('copyWeb', Copy) {
+    from "${rootDir}/web"
+    include 'iptv.html', 'hls.min.js'
+    into "${projectDir}/src/main/assets"
+}
+preBuild.dependsOn copyWeb

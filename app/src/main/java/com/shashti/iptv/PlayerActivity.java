@@ -1,0 +1,579 @@
+package com.shashti.iptv;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Color;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.TextView;
+
+import androidx.media3.common.C;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.common.TrackGroup;
+import androidx.media3.common.TrackSelectionOverride;
+import androidx.media3.common.VideoSize;
+import androidx.media3.exoplayer.DefaultLoadControl;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector;
+import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter;
+import androidx.media3.exoplayer.analytics.AnalyticsListener;
+import androidx.media3.ui.AspectRatioFrameLayout;
+import androidx.media3.ui.PlayerView;
+
+/**
+ * The native player (ExoPlayer/Media3). The web page opens it for live channels and films.
+ * OK = play/pause, arrows = 10s and keep seeking while held, MENU (or info) = stats, back = close.
+ * The bottom bar (channel name, position, progress, controls) shows for 7s with the channel
+ * guide the first time, then hides. If playback fails it offers the web player as a fallback.
+ */
+public class PlayerActivity extends Activity {
+    private ExoPlayer player;
+    private PlayerView view;
+    private TextView stats, err, barTitle, barTime, barGuide;
+    private LinearLayout bar;
+    private SeekBar barSeek;
+    private LinearLayout errBox;
+    private Button webBtn;
+    private boolean statsOn = false, guideShown = false;
+    private long dropped = 0, bandwidth = 0;
+    private String url = "", title = "", guide = "";
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    // arrows: one press = 10s, holding keeps seeking and speeds up a little
+    private int seekDir = 0;
+    private long seekTarget = 0, seekHoldFrom = 0;
+    // audio / subtitle sheet
+    private DefaultTrackSelector selector;
+    private LinearLayout panel;
+    private final java.util.List<TextView> panelRows = new java.util.ArrayList<>();
+    private final java.util.List<Runnable> panelActions = new java.util.ArrayList<>();
+    private int panelIdx = 0;
+    private boolean panelOpen = false;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        Intent in = getIntent();
+        url = in.getStringExtra("url") == null ? "" : in.getStringExtra("url");
+        title = in.getStringExtra("title") == null ? "" : in.getStringExtra("title");
+        guide = in.getStringExtra("guide") == null ? "" : in.getStringExtra("guide");
+
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Color.BLACK);
+
+        view = new PlayerView(this);
+        view.setUseController(false);
+        view.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
+        root.addView(view, new FrameLayout.LayoutParams(-1, -1));
+
+        // bottom bar: guide line (first show only), channel name + position, progress, controls
+        bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.VERTICAL);
+        bar.setBackgroundColor(0xCC000000);
+        bar.setPadding(40, 20, 40, 22);
+        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        root.addView(bar, bp);
+
+        barGuide = new TextView(this);
+        barGuide.setTextColor(0xFFFFD54F);
+        barGuide.setTextSize(14);
+        barGuide.setPadding(0, 0, 0, 8);
+        barGuide.setVisibility(View.GONE);
+        bar.addView(barGuide);
+
+        LinearLayout row1 = new LinearLayout(this);
+        row1.setOrientation(LinearLayout.HORIZONTAL);
+        row1.setGravity(Gravity.CENTER_VERTICAL);
+        barTitle = new TextView(this);
+        barTitle.setTextColor(Color.WHITE);
+        barTitle.setTextSize(17);
+        barTitle.setSingleLine(true);
+        row1.addView(barTitle, new LinearLayout.LayoutParams(0, -2, 1f));
+        barTime = new TextView(this);
+        barTime.setTextColor(0xFFB0BEC5);
+        barTime.setTextSize(14);
+        row1.addView(barTime);
+        bar.addView(row1);
+
+        barSeek = new SeekBar(this);
+        barSeek.setFocusable(false);
+        barSeek.setEnabled(false);
+        barSeek.setMax(1000);
+        bar.addView(barSeek, new LinearLayout.LayoutParams(-1, -2));
+
+        LinearLayout row2 = new LinearLayout(this);
+        row2.setOrientation(LinearLayout.HORIZONTAL);
+        row2.setGravity(Gravity.CENTER);
+        row2.addView(pill("\u23EA  ١٠ ث", v -> jump(-10000)));
+        row2.addView(pill("تشغيل / إيقاف", v -> togglePlay()));
+        row2.addView(pill("١٠ ث  \u23E9", v -> jump(10000)));
+        row2.addView(pill("مشغل الويب", v -> toWeb()));
+        row2.addView(pill("رجوع", v -> { setResult(RESULT_OK, new Intent()); finish(); }));
+        bar.addView(row2);
+
+        panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setBackgroundColor(0xF2000000);
+        panel.setPadding(34, 26, 34, 26);
+        panel.setVisibility(View.GONE);
+        ScrollView pscroll = new ScrollView(this);
+        pscroll.addView(panel);
+        FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(620, -2, Gravity.CENTER);
+        pscroll.setLayoutParams(pp);
+        root.addView(pscroll);
+
+        stats = new TextView(this);
+        stats.setTextColor(0xFF9FE8F5);
+        stats.setTextSize(14);
+        stats.setBackgroundColor(0xCC000000);
+        stats.setPadding(24, 14, 24, 14);
+        stats.setVisibility(View.GONE);
+        FrameLayout.LayoutParams sp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
+        sp.leftMargin = 40;
+        sp.topMargin = 34;
+        root.addView(stats, sp);
+
+        errBox = new LinearLayout(this);
+        errBox.setOrientation(LinearLayout.VERTICAL);
+        errBox.setGravity(Gravity.CENTER);
+        errBox.setBackgroundColor(0xE6000000);
+        errBox.setVisibility(View.GONE);
+        err = new TextView(this);
+        err.setTextColor(Color.WHITE);
+        err.setTextSize(17);
+        err.setGravity(Gravity.CENTER);
+        err.setPadding(40, 30, 40, 30);
+        errBox.addView(err);
+        webBtn = new Button(this);
+        webBtn.setText("جرّب مشغل الويب");
+        webBtn.setOnClickListener(v -> toWeb());
+        errBox.addView(webBtn);
+        root.addView(errBox, new FrameLayout.LayoutParams(-1, -1));
+
+        setContentView(root);
+
+        // fast start: begin as soon as the first segment is ready, keep a small forward buffer,
+        // and start the ABR low so a slow channel shows a picture straight away and climbs up.
+        DefaultLoadControl load = new DefaultLoadControl.Builder()
+                .setBufferDurationsMs(12000, 45000, 700, 1200)
+                .build();
+        DefaultBandwidthMeter bw = new DefaultBandwidthMeter.Builder(this)
+                .setInitialBitrateEstimate(220000)
+                .build();
+        selector = new DefaultTrackSelector(this);
+        player = new ExoPlayer.Builder(this)
+                .setLoadControl(load)
+                .setBandwidthMeter(bw)
+                .setTrackSelector(selector)
+                .build();
+        view.setPlayer(player);
+        player.setHandleAudioBecomingNoisy(true);
+
+        player.addAnalyticsListener(new AnalyticsListener() {
+            @Override public void onDroppedVideoFrames(EventTime t, int n, long elapsedMs) { dropped += n; }
+            @Override public void onBandwidthEstimate(EventTime t, int totalLoadTimeMs, long totalBytesLoaded, long bitrateEstimate) {
+                if (bitrateEstimate > 0) bandwidth = bitrateEstimate;
+            }
+        });
+        player.addListener(new Player.Listener() {
+            @Override public void onVideoSizeChanged(VideoSize s) { }
+            @Override public void onPlayerError(PlaybackException e) { showError(e); }
+            @Override public void onPlaybackStateChanged(int st) {
+                if (st == Player.STATE_READY) {
+                    errBox.setVisibility(View.GONE);
+                    barOn(!guideShown);
+                }
+            }
+        });
+
+        long startPos = in.getLongExtra("pos", 0);
+        try {
+            MediaItem item = MediaItem.fromUri(url);
+            player.setMediaItem(item);
+            if (startPos > 1000) player.seekTo(startPos);
+            player.setPlayWhenReady(true);
+            player.prepare();
+        } catch (Exception e) {
+            showError(null);
+        }
+
+        barOn(true);
+        ui.post(barTick);
+        ui.post(statsTick);
+    }
+
+    private TextView pill(String text, View.OnClickListener on) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(13);
+        t.setPadding(24, 10, 24, 10);
+        t.setBackgroundColor(0x33FFFFFF);
+        t.setGravity(Gravity.CENTER);
+        t.setFocusable(false);
+        t.setOnClickListener(on);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+        p.setMargins(8, 6, 8, 0);
+        t.setLayoutParams(p);
+        return t;
+    }
+
+    private void barOn(boolean withGuide) {
+        if (bar == null) return;
+        bar.setVisibility(View.VISIBLE);
+        barTitle.setText(title);
+        if (withGuide && !guideShown && !guide.isEmpty()) {
+            barGuide.setText(guide);
+            barGuide.setVisibility(View.VISIBLE);
+            guideShown = true;
+        }
+        tickBar();
+        ui.removeCallbacks(barOff);
+        ui.postDelayed(barOff, 7000);
+    }
+
+    private final Runnable barOff = () -> {
+        bar.setVisibility(View.GONE);
+        barGuide.setVisibility(View.GONE);
+    };
+
+    private String clock(long ms) {
+        if (ms < 0) ms = 0;
+        long s = ms / 1000;
+        return String.format("%d:%02d", s / 60, s % 60);
+    }
+
+    private void tickBar() {
+        if (player == null || bar.getVisibility() != View.VISIBLE) return;
+        long pos = 0, dur = 0;
+        boolean live = false;
+        try { pos = player.getCurrentPosition(); } catch (Exception ignored) { }
+        try { dur = player.getDuration(); } catch (Exception ignored) { }
+        try { live = player.isCurrentMediaItemLive(); } catch (Exception ignored) { }
+        barTime.setText(clock(pos) + (live || dur <= 0 ? "  •  مباشر" : " / " + clock(dur)));
+        if (dur > 0) barSeek.setProgress((int) Math.min(1000, pos * 1000 / dur));
+    }
+
+    private final Runnable barTick = new Runnable() {
+        @Override public void run() {
+            tickBar();
+            ui.postDelayed(this, 500);
+        }
+    };
+
+    private void jump(long deltaMs) {
+        if (player == null) return;
+        try { player.seekTo(Math.max(0, player.getCurrentPosition() + deltaMs)); } catch (Exception ignored) { }
+        barOn(false);
+    }
+
+    private void togglePlay() {
+        if (player == null) return;
+        if (player.isPlaying()) player.pause(); else player.play();
+        barOn(false);
+    }
+
+    private void toWeb() {
+        Intent r = new Intent();
+        r.putExtra("fallback", true);
+        r.putExtra("url", url);
+        r.putExtra("title", title);
+        setResult(RESULT_OK, r);
+        finish();
+    }
+
+    private final Runnable statsTick = new Runnable() {
+        @Override public void run() {
+            if (statsOn && player != null) stats.setText(statsText());
+            ui.postDelayed(this, 1000);
+        }
+    };
+
+    private String kbps(long bits) {
+        if (bits <= 0) return "--";
+        return String.valueOf(Math.round(bits / 1000.0)) + " kbps";
+    }
+
+    private String statsText() {
+        String kind = url.contains(".m3u8") ? "HLS مباشر" : "ملف مباشر (ts/mp4)";
+        String res = "--";
+        try {
+            VideoSize s = player.getVideoSize();
+            if (s.width > 0 && s.height > 0) res = s.width + "×" + s.height;
+        } catch (Exception ignored) { }
+        long br = 0;
+        try { if (player.getVideoFormat() != null) br = player.getVideoFormat().bitrate; } catch (Exception ignored) { }
+        long buf = 0;
+        try { buf = player.getBufferedPosition() - player.getCurrentPosition(); } catch (Exception ignored) { }
+        return "المشغل: ExoPlayer (أصلي)\n"
+                + "الطلب: " + kind + "\n"
+                + "الدقة: " + res + "\n"
+                + "البِت ريت: " + kbps(br) + "  •  التقدير: " + kbps(bandwidth) + "\n"
+                + "إطارات مقطوعة: " + dropped + "\n"
+                + "مخزّن: " + Math.max(0, buf / 1000) + " ثانية\n"
+                + "الحالة: " + stateText();
+    }
+
+    private String stateText() {
+        if (player == null) return "--";
+        switch (player.getPlaybackState()) {
+            case Player.STATE_IDLE: return "متوقف";
+            case Player.STATE_BUFFERING: return "بيحمّل…";
+            case Player.STATE_READY: return player.isPlaying() ? "شغّال" : "متوقف مؤقتًا";
+            case Player.STATE_ENDED: return "خلص";
+        }
+        return "--";
+    }
+
+    private void showError(PlaybackException e) {
+        errBox.setVisibility(View.VISIBLE);
+        bar.setVisibility(View.GONE);
+        String why = e == null ? "" : ("\n" + e.getErrorCodeName());
+        err.setText("مش عارف يشغّل القناة على المشغل الأصلي" + why);
+        try { webBtn.requestFocus(); } catch (Exception ignored) { }
+    }
+
+    private void toggleStats() {
+        statsOn = !statsOn;
+        stats.setVisibility(statsOn ? View.VISIBLE : View.GONE);
+        if (statsOn) stats.setText(statsText());
+    }
+
+    private String langName(String code) {
+        if (code == null || code.isEmpty() || "und".equals(code)) return "بدون لغة";
+        switch (code.toLowerCase()) {
+            case "ara": case "ar": return "عربي";
+            case "eng": case "en": return "إنجليزي";
+            case "fre": case "fra": case "fr": return "فرنسي";
+            case "ger": case "deu": case "de": return "ألماني";
+            case "spa": case "es": return "إسباني";
+            case "ita": case "it": return "إيطالي";
+            case "tur": case "tr": return "تركي";
+            case "rus": case "ru": return "روسي";
+            case "por": case "pt": return "برتغالي";
+            case "hin": case "hi": return "هندي";
+            case "urd": case "ur": return "أردو";
+            case "per": case "fas": case "fa": return "فارسي";
+            case "nld": case "dut": case "nl": return "هولندي";
+            case "pol": case "pl": return "بولندي";
+            case "swe": case "sv": return "سويدي";
+            case "gre": case "ell": case "el": return "يوناني";
+            case "heb": case "he": return "عبري";
+            default: return code.toUpperCase();
+        }
+    }
+
+    private String codecName(String mime) {
+        if (mime == null) return "";
+        String m = mime.toLowerCase();
+        if (m.contains("mp4a")) return "AAC";
+        if (m.contains("ac-3")) return "AC3";
+        if (m.contains("eac3")) return "EAC3";
+        if (m.contains("opus")) return "Opus";
+        if (m.contains("mpeg")) return "MP3";
+        if (m.contains("vtt") || m.contains("webvtt")) return "WebVTT";
+        if (m.contains("ttml")) return "TTML";
+        if (m.contains("subrip") || m.contains("srt")) return "SRT";
+        if (m.contains("cea")) return "CC";
+        return m.substring(m.indexOf('/') + 1).toUpperCase();
+    }
+
+    private TextView panelRow(String text) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(15);
+        t.setPadding(18, 12, 18, 12);
+        return t;
+    }
+
+    private void addPanelRow(String text, Runnable action) {
+        TextView t = panelRow(text);
+        panel.addView(t);
+        panelRows.add(t);
+        panelActions.add(action);
+    }
+
+    private void openPanel() {
+        if (player == null) return;
+        panel.removeAllViews();
+        panelRows.clear();
+        panelActions.clear();
+        panel.addView(panelRow("الصوت"));
+        boolean anyAudio = false;
+        try {
+            for (androidx.media3.common.Tracks.Group g : player.getCurrentTracks().getGroups()) {
+                if (g.getType() != C.TRACK_TYPE_AUDIO) continue;
+                for (int i = 0; i < g.length; i++) {
+                    if (!g.isTrackSupported(i)) continue;
+                    anyAudio = true;
+                    final TrackGroup tg = g.getMediaTrackGroup();
+                    final int idx = i;
+                    String label = "  " + langName(g.getTrackFormat(i).language) + "  ·  " + codecName(g.getTrackFormat(i).sampleMimeType);
+                    addPanelRow(label, () -> pickTrack(tg, idx));
+                }
+            }
+        } catch (Exception ignored) { }
+        if (!anyAudio) panel.addView(panelRow("  مسار صوت واحد"));
+        panel.addView(panelRow("الترجمة"));
+        addPanelRow("  إيقاف", this::subtitlesOff);
+        boolean anyText = false;
+        try {
+            for (androidx.media3.common.Tracks.Group g : player.getCurrentTracks().getGroups()) {
+                if (g.getType() != C.TRACK_TYPE_TEXT) continue;
+                for (int i = 0; i < g.length; i++) {
+                    if (!g.isTrackSupported(i)) continue;
+                    anyText = true;
+                    final TrackGroup tg = g.getMediaTrackGroup();
+                    final int idx = i;
+                    String label = "  " + langName(g.getTrackFormat(i).language) + "  ·  " + codecName(g.getTrackFormat(i).sampleMimeType);
+                    addPanelRow(label, () -> pickTrack(tg, idx));
+                }
+            }
+        } catch (Exception ignored) { }
+        if (!anyText) panel.addView(panelRow("  القناة دي مفيش فيها ترجمة"));
+        panelIdx = 0;
+        panelOpen = true;
+        panel.setVisibility(View.VISIBLE);
+        highlightRow();
+    }
+
+    private void highlightRow() {
+        for (int i = 0; i < panelRows.size(); i++) {
+            TextView t = panelRows.get(i);
+            boolean sel = (i == panelIdx);
+            t.setBackgroundColor(sel ? 0xFF1E88E5 : 0x00000000);
+            t.setTextColor(sel ? Color.WHITE : 0xFFCFD8DC);
+        }
+    }
+
+    private void closePanel() {
+        panelOpen = false;
+        panel.setVisibility(View.GONE);
+    }
+
+    private void pickTrack(TrackGroup g, int idx) {
+        try {
+            androidx.media3.common.TrackSelectionParameters p = selector.getParameters().buildUpon()
+                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                    .setOverrideForType(new TrackSelectionOverride(g, idx))
+                    .build();
+            selector.setParameters(p);
+        } catch (Exception ignored) { }
+        closePanel();
+        barOn(false);
+    }
+
+    private void subtitlesOff() {
+        try {
+            androidx.media3.common.TrackSelectionParameters p = selector.getParameters().buildUpon()
+                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                    .build();
+            selector.setParameters(p);
+        } catch (Exception ignored) { }
+        closePanel();
+        barOn(false);
+    }
+
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        int c = e.getKeyCode();
+        boolean arrow = (c == KeyEvent.KEYCODE_DPAD_LEFT || c == KeyEvent.KEYCODE_DPAD_RIGHT);
+        if (!arrow) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN) endSeek();
+            return super.dispatchKeyEvent(e);
+        }
+        if (e.getAction() == KeyEvent.ACTION_DOWN) {
+            if (e.getRepeatCount() == 0) beginSeek(c == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1);
+            return true;
+        }
+        if (e.getAction() == KeyEvent.ACTION_UP) { endSeek(); return true; }
+        return true;
+    }
+
+    @Override public boolean onKeyDown(int code, KeyEvent e) {
+        if (panelOpen) {
+            if (code == KeyEvent.KEYCODE_DPAD_UP) { if (panelIdx > 0) panelIdx--; highlightRow(); return true; }
+            if (code == KeyEvent.KEYCODE_DPAD_DOWN) { if (panelIdx < panelRows.size() - 1) panelIdx++; highlightRow(); return true; }
+            if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER) {
+                if (panelIdx < panelActions.size()) panelActions.get(panelIdx).run();
+                return true;
+            }
+        }
+        if (code == KeyEvent.KEYCODE_DPAD_UP) { openPanel(); return true; }
+        if (code == KeyEvent.KEYCODE_MENU || code == 166 || code == KeyEvent.KEYCODE_I) { toggleStats(); return true; }
+        if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_SPACE) {
+            togglePlay();
+            return true;
+        }
+        return super.onKeyDown(code, e);
+    }
+
+    private void beginSeek(int dir) {
+        if (player == null) return;
+        seekDir = dir;
+        seekTarget = player.getCurrentPosition() + dir * 10000L;
+        seekHoldFrom = System.currentTimeMillis();
+        applySeekTarget();
+        ui.removeCallbacks(seekTick);
+        ui.postDelayed(seekTick, 500);
+    }
+
+    private void applySeekTarget() {
+        if (player == null) return;
+        boolean live = false;
+        long dur = 0;
+        try { live = player.isCurrentMediaItemLive(); } catch (Exception ignored) { }
+        try { dur = player.getDuration(); } catch (Exception ignored) { }
+        long t = Math.max(0, seekTarget);
+        if (!live && dur > 0 && t > dur - 1500) t = Math.max(0, dur - 1500);
+        seekTarget = t;
+        try { player.seekTo(t); } catch (Exception ignored) { }
+        barOn(false);
+    }
+
+    private final Runnable seekTick = new Runnable() {
+        @Override public void run() {
+            if (seekDir == 0 || player == null) return;
+            long held = System.currentTimeMillis() - seekHoldFrom;
+            if (held > 20000) { endSeek(); return; }
+            long step = held > 5000 ? 8000 : (held > 2500 ? 6000 : 4000);
+            seekTarget += seekDir * step;
+            applySeekTarget();
+            ui.postDelayed(this, held > 5000 ? 180 : 260);
+        }
+    };
+
+    private void endSeek() {
+        if (seekDir == 0) return;
+        seekDir = 0;
+        ui.removeCallbacks(seekTick);
+        ui.removeCallbacks(barOff);
+        ui.postDelayed(barOff, 2500);
+    }
+
+    @Override public void onBackPressed() {
+        if (panelOpen) { closePanel(); return; }
+        setResult(RESULT_OK, new Intent());
+        finish();
+    }
+
+    @Override protected void onStop() {
+        super.onStop();
+        if (player != null) player.pause();
+    }
+
+    @Override protected void onDestroy() {
+        super.onDestroy();
+        ui.removeCallbacksAndMessages(null);
+        if (player != null) { player.release(); player = null; }
+    }
+}
