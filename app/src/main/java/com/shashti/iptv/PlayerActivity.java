@@ -484,8 +484,9 @@ public class PlayerActivity extends Activity {
     private int httpStatusOf(Throwable t) {
         int guard = 0;
         while (t != null && guard++ < 12) {
-            if (t instanceof androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) {
-                return ((androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) t).responseCode;
+            if ("InvalidResponseCodeException".equals(t.getClass().getSimpleName())) {
+                try { return ((Integer) t.getClass().getField("responseCode").get(t)).intValue(); }
+                catch (Exception ignored) { }
             }
             t = t.getCause();
         }
@@ -493,7 +494,7 @@ public class PlayerActivity extends Activity {
     }
 
     private boolean retryAlt(PlaybackException e) {
-        if (e == null) return false;
+        if (e == null || player == null) return false;
         int code = e.getErrorCode();
         if (code != PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
                 && code != PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND
