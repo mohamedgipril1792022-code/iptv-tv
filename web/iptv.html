@@ -94,6 +94,31 @@ main{flex:1;overflow-y:auto;overflow-x:hidden;padding:clamp(10px,1.6vh,20px) cla
 .msg{padding:24px;color:var(--dim);font-size:clamp(13px,1.7vh,20px)}
 .msg.wide{grid-column:1/-1}
 
+/* ---------- continue watching row (home) ---------- */
+#cwrap{display:none;margin:0 0 clamp(8px,1.3vh,14px)}
+#cwrap.on{display:block}
+#cwrap .chead{display:flex;align-items:baseline;gap:8px;margin:0 0 8px;font-weight:900;font-size:clamp(14px,2vh,21px)}
+#cwrap .chead span{color:var(--dim);font-weight:700;font-size:clamp(11px,1.4vh,15px)}
+#crow{display:flex;gap:clamp(8px,1vw,14px);overflow-x:auto;overflow-y:hidden;padding:2px 2px 4px}
+#crow::-webkit-scrollbar{height:0}
+#crow .cc{flex:0 0 auto;width:clamp(104px,15vh,168px);background:transparent;border:0;padding:0;color:var(--txt);
+  cursor:pointer;text-align:center;border-radius:12px}
+#crow .cc .ph{position:relative;width:100%;aspect-ratio:2/3;border-radius:10px;overflow:hidden;background:#1a1a20;
+  border:2px solid transparent}
+#crow .cc .ph img{width:100%;height:100%;object-fit:cover;display:block}
+#crow .cc .ph .noimg{width:100%;height:100%;display:flex;align-items:center;justify-content:center;
+  color:#55555f;font-size:clamp(11px,1.4vh,16px);padding:6px;text-align:center}
+#crow .cc .pb{position:absolute;inset-inline:6px;bottom:6px;height:5px;border-radius:3px;background:#0b0b0dcc;overflow:hidden}
+#crow .cc .pb i{display:block;height:100%;background:var(--teal)}
+#crow .cc .cap{margin-top:6px;font-size:clamp(11px,1.45vh,16px);font-weight:700;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+#crow .cc .sub{font-size:clamp(10px,1.25vh,14px);color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden}
+#crow .cc:focus{outline:none}
+#crow .cc:focus .ph{border-color:var(--teal);box-shadow:0 0 0 3px #2c8c9955}
+#ghead{font-weight:900;font-size:clamp(13px,1.9vh,20px);margin:0 0 8px;display:none}
+#ghead.on{display:block}
+#ghead i{font-style:normal;color:var(--dim);font-weight:700;font-size:clamp(11px,1.4vh,15px);margin-inline-start:8px}
+
 /* phone: portrait, touch, drawer */
 body.phone aside{position:fixed;top:0;bottom:0;inset-inline-start:0;width:min(86vw,360px);z-index:30;
   transform:translateX(105%);transition:transform .22s ease;box-shadow:-8px 0 24px #000a;border-inline-end:0;
@@ -293,7 +318,11 @@ body.phone #epg .sheet{max-height:86vh}
       <div class="kinds" id="kinds"></div>
       <div class="rows" id="rows"></div>
     </aside>
-    <main><div class="grid" id="grid"><div class="msg wide">بيحمّل…</div></div></main>
+    <main>
+      <div id="cwrap"><div class="chead">تكملة المشاهدة <span id="cwrapN"></span></div><div id="crow"></div></div>
+      <div id="ghead"></div>
+      <div class="grid" id="grid"><div class="msg wide">بيحمّل…</div></div>
+    </main>
   </div>
 </div>
 
@@ -435,7 +464,7 @@ function focusables(){
     for(var li=0;li<lb.length;li++)if(lb[li].offsetParent!==null)pv.push(lb[li]);
     return pv;
   }
-  [['header .hbtn'],['#q'],['#kinds button'],['#rows .row'],['#grid .card']].forEach(function(s){
+  [['header .hbtn'],['#q'],['#kinds button'],['#rows .row'],['#crow .cc'],['#grid .card']].forEach(function(s){
     var list=document.querySelectorAll(s[0]);
     for(var i=0;i<list.length;i++) if(list[i].offsetParent!==null) out.push(list[i]);
   });
@@ -561,6 +590,37 @@ document.addEventListener('keydown',function(ev){
     barOn();return;
   }
   if($('login').classList.contains('on'))return;
+  /* the continue row is a real row on the home screen: rail -> row, row -> grid, grid -> row */
+  var bf2=document.activeElement;
+  var inRow=!!(bf2&&bf2.classList&&bf2.classList.contains('row'));
+  var inCont=!!(bf2&&bf2.classList&&bf2.classList.contains('cc'));
+  var inGrid=!!(bf2&&bf2.classList&&bf2.classList.contains('card'));
+  if(inRow&&k==='ArrowLeft'){
+    ev.preventDefault();
+    var c1=document.querySelector('#crow .cc');
+    if($('cwrap').classList.contains('on')&&c1){c1.focus();try{c1.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}}
+    else focusFirstCard();
+    return;
+  }
+  if(inCont&&k==='ArrowDown'){
+    ev.preventDefault();
+    var g1=document.querySelector('#grid .card');
+    if(g1){g1.focus();try{g1.scrollIntoView({block:'nearest'})}catch(e){}}
+    return;
+  }
+  if(inCont&&(k==='ArrowLeft'||k==='ArrowRight')){ev.preventDefault();navMove(k==='ArrowLeft'?-1:1,0);return}
+  if(inGrid&&k==='ArrowUp'&&$('cwrap').classList.contains('on')){
+    var cards=[].slice.call(document.querySelectorAll('#grid .card'));
+    var top0=cards.length?Math.round(cards[0].getBoundingClientRect().top):0;
+    if(Math.abs(Math.round(bf2.getBoundingClientRect().top)-top0)<8){
+      ev.preventDefault();
+      var r=bf2.getBoundingClientRect(),cx=r.left+r.width/2,best=null,bd=1e18;
+      [].slice.call(document.querySelectorAll('#crow .cc')).forEach(function(e){
+        var q=e.getBoundingClientRect(),d=Math.abs(q.left+q.width/2-cx);
+        if(d<bd){bd=d;best=e}});
+      if(best){best.focus();try{best.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}return}
+    }
+  }
   if(k==='ArrowLeft'){ev.preventDefault();navMove(-1,0)}
   else if(k==='ArrowRight'){ev.preventDefault();navMove(1,0)}
   else if(k==='ArrowUp'){ev.preventDefault();navMove(0,-1)}
@@ -693,6 +753,7 @@ $('acctClose').onclick=function(){closeAccts()};
 $('acctAdd').onclick=function(){closeAccts();show('login');$('err').textContent='';$('go').disabled=false;
   setKind('xtream');$('srv').value='';$('usr').value='';$('pwd').value='';$('m3u').value='';renderChips();};
 function renderRows(){
+  renderCont();
   var box=$('rows');box.innerHTML='';
   var c=counts(),fav=favs(),cn=cont().length,total=items().length;
   var q=(catQuery||'').toLowerCase();
@@ -716,14 +777,18 @@ function renderRows(){
   list.forEach(function(x){add(String(x.category_id),x.category_name||'—',c[x.category_id]||0,true)});
   var sel=box.querySelector('.row.sel');
   if(!sel&&box.firstChild)box.firstChild.classList.add('sel');
-  var tn='IPTV';
-  if(cat==='__all'||cat==null)tn=(tab==='live'?'بث مباشر':tab==='vod'?'أفلام':'مسلسلات');
-  else if(cat==='__fav')tn=L.fav;
-  else if(cat==='__cont')tn=L.cont;
-  else if(cat==='__new')tn=L.nw;
-  else {var found=(cats[tab]||[]).filter(function(x){return String(x.category_id)===String(cat)})[0];
-        tn=found?(found.category_name||'IPTV'):'IPTV'}
+  var tn=secTitle();
   if(!sub){$('btitle').textContent=tn;$('btitle').style.display=$('hsearch').classList.contains('on')?'none':''}
+}
+function secTitle(){
+  var L=tab==='live'?{all:'الكل',fav:'المفضلة',cont:'سجل القنوات',nw:'أضيف حديثاً'}
+                    :{all:'الكل',fav:'المفضلة',cont:'كمّل مشاهدة',nw:'أضيف حديثاً'};
+  if(cat==='__all'||cat==null)return tab==='live'?'بث مباشر':tab==='vod'?'أفلام':'مسلسلات';
+  if(cat==='__fav')return L.fav;
+  if(cat==='__cont')return L.cont;
+  if(cat==='__new')return L.nw;
+  var found=(cats[tab]||[]).filter(function(x){return String(x.category_id)===String(cat)})[0];
+  return found?(found.category_name||'IPTV'):'IPTV';
 }
 function focusFirstCard(){
   var first=document.querySelector('#grid .card');
@@ -747,10 +812,66 @@ function currentList(){
 function posterOf(it){return it.stream_icon||it.cover||it.movie_image||''}
 function ratingOf(it){var r=it.rating||it.rating_5based||'';r=String(r||'');if(!r||r==='0'||r==='0.0')return '';var n=parseFloat(r);if(isNaN(n))return '';return (n>10?Math.round(n):n).toString().slice(0,4)}
 
+/* the "continue watching" row on top of the home screen: only real saved stops, hidden when empty */
+function contList(){
+  var c=cont().filter(function(x){return x.t===tab&&(x.pos||0)>15});
+  c.sort(function(a,b){return (b.at||0)-(a.at||0)});
+  return c;
+}
+function renderCont(){
+  var wrap=$('cwrap'),row=$('crow');
+  if(!wrap||!row)return;
+  var list=contList();
+  row.innerHTML='';
+  if(!list.length){wrap.classList.remove('on');$('cwrapN').textContent='';return}
+  wrap.classList.add('on');
+  $('cwrapN').textContent='('+num(list.length)+')';
+  list.forEach(function(x){
+    var b=el('button','cc'),ph=el('div','ph');
+    if(x.p){var im=document.createElement('img');im.loading='lazy';im.src=x.p;
+      im.onerror=function(){this.style.display='none'};ph.appendChild(im)}
+    else ph.appendChild(el('div','noimg','بدون صورة'));
+    var pb=el('div','pb'),bar=document.createElement('i');
+    var pct=x.d?Math.min(100,Math.max(3,Math.round((x.pos||0)/x.d*100))):3;
+    bar.style.width=pct+'%';pb.appendChild(bar);ph.appendChild(pb);
+    b.appendChild(ph);
+    b.appendChild(el('div','cap',x.n||'—'));
+    var left=x.d?Math.max(0,Math.round((x.d-(x.pos||0))/60)):0;
+    b.appendChild(el('div','sub',left?('فاضل '+left+' دقيقة'):''));
+    b._c=x;
+    b.onclick=function(){resumeCont(this._c)};
+    row.appendChild(b);
+  });
+}
+function resumeCont(x){
+  if(!x)return;
+  var posMs=Math.round((Number(x.pos)||0)*1000);
+  if(x.u&&window.Android&&Android.playNative3){
+    try{Android.playNative3(String(x.u),String(x.n||''),posMs,'',String(x.k||''));return}catch(e){}
+  }
+  if(x.u){
+    window.__forceWeb=true;
+    try{play(String(x.u),String(x.n||''),null)}catch(e){}finally{window.__forceWeb=false}
+    var v=$('v'),once=function(){v.removeEventListener('loadedmetadata',once);try{v.currentTime=Number(x.pos)||0}catch(e){}};
+    try{v.addEventListener('loadedmetadata',once)}catch(e){}
+    return;
+  }
+  var it=null,list=items(),i;
+  for(i=0;i<list.length;i++){if(key(list[i])===x.k){it=list[i];break}}
+  if(it){pick(it);return}
+  toast('الحلقة دي مش موجودة في القايمة — افتحها من القسم');
+}
 function renderGrid(){
+  renderCont();
   var grid=$('grid');grid.innerHTML='';shown=0;
   grid.className='grid'+(tab==='live'?' logos':'');
   var list=viewList();
+  var gh=$('ghead');
+  if(gh){
+    if(sub){gh.classList.remove('on');gh.textContent=''}
+    else{gh.classList.add('on');gh.innerHTML='';gh.appendChild(document.createTextNode(secTitle()));
+      var cnt=el('i','',num(list.length)+' عنصر');gh.appendChild(cnt)}
+  }
   if(!list.length){grid.innerHTML='<div class="msg wide">مفيش حاجة هنا</div>';return}
   appendPage(list);
 }
@@ -1020,7 +1141,7 @@ function nativePlay(url,title,it){
 }
 window.iptvPlayerClosed=function(){show('browse');renderRows();renderGrid()};
 /* the native player hands its stopping point back here, so "continue watching" is real */
-window.iptvProgress=function(k,title,pos,dur){
+window.iptvProgress=function(k,title,pos,dur,u){
   try{
     if(!k||!(dur>0))return;
     var sec=(Number(pos)||0)/1000,dsec=(Number(dur)||0)/1000;
@@ -1028,7 +1149,7 @@ window.iptvProgress=function(k,title,pos,dur){
     if(dsec-sec<20||sec<15){kvSet('iptv-cont',c.slice(0,40));return}
     var it=null,list=items(),i;
     for(i=0;i<list.length;i++){if(key(list[i])===k){it=list[i];break}}
-    c.unshift({k:k,n:title||(it?(it.name||it.title||''):''),p:it?posterOf(it):'',t:tab,pos:sec,d:dsec,at:Date.now()});
+    c.unshift({k:k,n:title||(it?(it.name||it.title||''):''),p:it?posterOf(it):'',t:tab,pos:sec,d:dsec,at:Date.now(),u:u||''});
     kvSet('iptv-cont',c.slice(0,40));
   }catch(e){}
 };
@@ -1128,7 +1249,7 @@ function saveProgress(){
   var v=$('v');if(!v.duration||v.duration<60)return;
   var c=cont(),k=key(playing.it),found=false;
   c=c.filter(function(x){return x.k!==k});
-  c.unshift({k:k,n:playing.title,p:posterOf(playing.it),t:tab,pos:v.currentTime,d:v.duration,at:Date.now()});
+  c.unshift({k:k,n:playing.title,p:posterOf(playing.it),t:tab,pos:v.currentTime,d:v.duration,at:Date.now(),u:playing.url||''});
   kvSet('iptv-cont',c.slice(0,40));
 }
 setInterval(function(){if($('player').classList.contains('on'))saveProgress()},8000);

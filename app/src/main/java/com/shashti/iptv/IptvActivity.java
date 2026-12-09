@@ -81,11 +81,13 @@ public class IptvActivity extends Activity {
             final String ttl = data == null ? null : data.getStringExtra("title");
             final long p = data == null ? 0 : data.getLongExtra("pos", 0);
             final long d = data == null ? 0 : data.getLongExtra("dur", 0);
+            final String u = data == null ? null : data.getStringExtra("url");
             if (k != null && !k.isEmpty() && d > 0) {
                 web.post(() -> web.evaluateJavascript("window.iptvProgress&&window.iptvProgress("
                         + org.json.JSONObject.quote(k) + ","
                         + org.json.JSONObject.quote(ttl == null ? "" : ttl) + ","
-                        + p + "," + d + ")", null));
+                        + p + "," + d + ","
+                        + org.json.JSONObject.quote(u == null ? "" : u) + ")", null));
             }
             web.post(() -> web.evaluateJavascript("window.iptvPlayerClosed&&window.iptvPlayerClosed()", null));
         }

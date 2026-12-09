@@ -210,7 +210,7 @@ public class PlayerActivity extends Activity {
             }
         });
         player.addListener(new Player.Listener() {
-            @Override public void onVideoSizeChanged(VideoSize s) { }
+            @Override public void onVideoSizeChanged(VideoSize s) { applyAspect(); }
             @Override public void onTracksChanged(Tracks t) { updateQualityPill(); }
             @Override public void onPlayerError(PlaybackException e) { showError(e); }
             @Override public void onIsPlayingChanged(boolean playing) { keepAwake(playing); }
@@ -228,6 +228,7 @@ public class PlayerActivity extends Activity {
                         }
                     }
                     errBox.setVisibility(View.GONE);
+                    applyAspect();
                     barOn(!guideShown);
                 }
             }
@@ -623,6 +624,34 @@ public class PlayerActivity extends Activity {
         barOn(false);
     }
 
+    /** Media3's PlayerView refuses setResizeMode() once the view is attached, so drive the
+     *  AspectRatioFrameLayout that actually lays the video out, and re-lay it immediately. */
+    private void applyAspect() {
+        int mode = resizeModeFor(aspect);
+        try { view.setResizeMode(mode); } catch (Throwable ignored) { }
+        AspectRatioFrameLayout ar = findAspect(view);
+        if (ar != null) {
+            try {
+                ar.setResizeMode(mode);
+                ar.requestLayout();
+                ar.invalidate();
+            } catch (Throwable ignored) { }
+        }
+        try { view.requestLayout(); view.invalidate(); } catch (Throwable ignored) { }
+    }
+
+    private AspectRatioFrameLayout findAspect(View v) {
+        if (v instanceof AspectRatioFrameLayout) return (AspectRatioFrameLayout) v;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                AspectRatioFrameLayout f = findAspect(g.getChildAt(i));
+                if (f != null) return f;
+            }
+        }
+        return null;
+    }
+
     private int resizeModeFor(int a) {
         switch (a) {
             case 1: return AspectRatioFrameLayout.RESIZE_MODE_ZOOM;   // fill the screen, crop edges
@@ -676,7 +705,7 @@ public class PlayerActivity extends Activity {
     private void setAspect(int a) {
         aspect = a;
         try { prefs.edit().putInt("aspect", a).apply(); } catch (Exception ignored) { }
-        try { view.setResizeMode(resizeModeFor(a)); } catch (Exception ignored) { }
+        applyAspect();
         openSettings();
         barOn(false);
     }
@@ -822,6 +851,7 @@ public class PlayerActivity extends Activity {
             Intent out = new Intent();
             out.putExtra("key", itemKey);
             out.putExtra("title", title);
+            out.putExtra("url", url);
             out.putExtra("pos", pos);
             out.putExtra("dur", dur);
             setResult(RESULT_OK, out);
