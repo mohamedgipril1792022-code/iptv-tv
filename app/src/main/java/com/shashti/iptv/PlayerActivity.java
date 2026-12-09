@@ -9,6 +9,7 @@ import android.os.Looper;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -198,6 +199,7 @@ public class PlayerActivity extends Activity {
         player.addListener(new Player.Listener() {
             @Override public void onVideoSizeChanged(VideoSize s) { }
             @Override public void onPlayerError(PlaybackException e) { showError(e); }
+            @Override public void onIsPlayingChanged(boolean playing) { keepAwake(playing); }
             @Override public void onPlaybackStateChanged(int st) {
                 if (st == Player.STATE_READY) {
                     errBox.setVisibility(View.GONE);
@@ -663,13 +665,25 @@ public class PlayerActivity extends Activity {
         finish();
     }
 
+    /** keeps the screen on while something is actually playing, so the TV box screensaver never kicks in */
+    private void keepAwake(final boolean on) {
+        runOnUiThread(() -> {
+            try {
+                if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            } catch (Exception ignored) { }
+        });
+    }
+
     @Override protected void onStop() {
         super.onStop();
+        keepAwake(false);
         if (player != null) player.pause();
     }
 
     @Override protected void onDestroy() {
         super.onDestroy();
+        keepAwake(false);
         ui.removeCallbacksAndMessages(null);
         if (player != null) { player.release(); player = null; }
     }
