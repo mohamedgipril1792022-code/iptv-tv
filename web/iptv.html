@@ -36,7 +36,7 @@ input:focus{outline:none;border-color:var(--teal)}
 
 /* ---------- browse ---------- */
 #browse{background:var(--bg)}
-header{display:flex;align-items:center;gap:10px;padding:clamp(6px,1vh,14px) clamp(10px,1.6vw,22px);
+header{display:flex;align-items:center;gap:10px;padding:clamp(10px,1.7vh,22px) clamp(30px,3.6vw,68px);min-height:clamp(56px,8vh,92px);
   border-bottom:1px solid var(--line);background:#111116}
 header .hbtn{background:transparent;border:0;color:var(--txt);font-size:clamp(17px,2.4vh,30px);cursor:pointer;
   padding:4px 10px;border-radius:10px;line-height:1}
@@ -158,14 +158,15 @@ main{flex:1;overflow-y:auto;overflow-x:hidden;padding:clamp(10px,1.6vh,20px) cla
 
 /* ---------- netflix-style home ---------- */
 #homerows{--pad:clamp(14px,2vw,34px);padding:0 var(--pad) clamp(16px,3vh,40px)}
-.hero{position:relative;height:clamp(300px,44vh,430px);margin:0 calc(-1*var(--pad)) clamp(6px,1.2vh,14px);overflow:hidden}
-.hero .himg{position:absolute;inset-block:0;inset-inline-start:0;width:46%;background-size:cover;background-position:center top;
-  background-color:#14141a;-webkit-mask-image:linear-gradient(to left,#000 42%,#0000 100%);
-  mask-image:linear-gradient(to left,#000 42%,#0000 100%)}
-.hero .hfade{position:absolute;inset:0;
-  background:linear-gradient(to right,#0b0b0d 2%,#0b0b0df0 38%,#0b0b0d00 80%),linear-gradient(to top,#0b0b0d 0%,#0b0b0d00 40%)}
-.hero .hcopy{position:absolute;inset-block:0;inset-inline-end:0;width:min(64%,980px);display:flex;flex-direction:column;
-  align-items:flex-start;justify-content:center;gap:clamp(5px,0.9vh,11px);padding:0 clamp(16px,2.6vw,52px)}
+.hero{position:relative;height:clamp(300px,44vh,430px);margin:0 calc(-1*var(--pad)) clamp(6px,1.2vh,14px);overflow:hidden;display:flex;align-items:stretch}
+.hero .himg{position:absolute;top:0;bottom:0;left:0;width:40%;display:flex;align-items:center;justify-content:center;
+  padding:clamp(4px,0.8vh,10px) 0;z-index:1}
+.hero .himg img{height:100%;width:auto;max-width:100%;object-fit:contain;border-radius:12px;box-shadow:0 14px 46px #000000aa}
+.hero .hfade{position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(to left,#0b0b0d 0%,#0b0b0df2 40%,#0b0b0d00 76%),linear-gradient(to top,#0b0b0d 0%,#0b0b0d00 34%)}
+.hero .hcopy{position:absolute;top:0;bottom:0;right:0;width:min(60%,980px);display:flex;flex-direction:column;
+  align-items:flex-start;justify-content:center;gap:clamp(5px,0.9vh,11px);padding:0 clamp(20px,3vw,64px);
+  text-align:right;z-index:2}
 .hero .hbadge{align-self:flex-start;background:#2c8c9922;border:1px solid var(--teal);color:#8fe3ef;border-radius:999px;
   padding:2px 12px;font-size:clamp(10px,1.35vh,16px);font-weight:800}
 .hero h1{margin:0;font-size:clamp(24px,4.4vh,52px);line-height:1.08;font-weight:900;
@@ -441,7 +442,7 @@ body.phone #epg .sheet{max-height:86vh}
       <div class="grid" id="grid"><div class="msg wide">بيحمّل…</div></div>
       <div id="homerows">
         <div class="hero" id="hero">
-          <div class="himg" id="heroImg"></div>
+          <div class="himg" id="heroImg"><img id="heroPoster" alt=""></div>
           <div class="hfade"></div>
           <div class="hcopy">
             <div class="hbadge" id="heroBadge">جديد على ساجو</div>
@@ -1098,9 +1099,9 @@ function ago(ts){
   if(d<86400)return 'النهاردة';
   var days=Math.floor(d/86400);
   if(days===1)return 'أمس';
-  if(days<30)return 'من '+days+' يوم';
-  if(days<365)return 'من '+Math.floor(days/30)+' شهر';
-  return 'من '+Math.floor(days/365)+' سنة';
+  if(days<30)return 'قبل '+days+' يوم';
+  if(days<365){var m=Math.floor(days/30);return m===1?'قبل شهر':'قبل '+m+' شهور'}
+  var y=Math.floor(days/365);return y===1?'قبل سنة':'قبل '+y+' سنين';
 }
 function ensureTab(t){
   if(data[t])return Promise.resolve();
@@ -1152,7 +1153,9 @@ function renderHero(){
   if(!heroIt){box.style.display='none';return}
   box.style.display='';
   var it=heroIt,img=posterOf(it),hi=heroInfo[heroKey];
-  $('heroImg').style.backgroundImage=img?('url("'+String(img).replace(/"/g,'%22')+'")'):'none';
+  var pw=$('heroPoster'),hw=$('heroImg');
+  if(img&&pw){pw.src=img;hw.style.display=''}
+  else{if(pw)pw.removeAttribute('src');hw.style.display='none'}
   $('heroTitle').textContent=it.name||it.title||'—';
   var catName='';
   (cats[heroTab]||[]).forEach(function(c){if(String(c.category_id)===String(it.category_id))catName=c.category_name||''});
