@@ -379,6 +379,18 @@ body.phone #epg .sheet{max-height:86vh}
 #pepg .pgrow .tm{color:#b9b9c4;font-variant-numeric:tabular-nums;flex:0 0 auto}
 #pepg .pgrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #pepg .pgmsg{color:#b9b9c4;font-size:clamp(12px,1.6vh,18px)}
+#pinWrap{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:#000000cc}
+#pinWrap.on{display:flex}
+#pinWrap .pbox{background:#15151b;border:1px solid #ffffff26;border-radius:16px;padding:clamp(16px,2.4vh,28px);
+  min-width:min(86vw,420px);display:flex;flex-direction:column;gap:clamp(8px,1.4vh,16px);align-items:center}
+#pinWrap .pt{font-weight:900;font-size:clamp(14px,2vh,22px);text-align:center}
+#pinWrap input{background:#0b0b0d;border:2px solid #ffffff33;border-radius:12px;color:#fff;text-align:center;
+  letter-spacing:.5em;font-size:clamp(20px,3vh,34px);padding:8px 14px;width:8em;font-family:inherit}
+#pinWrap input:focus{outline:none;border-color:var(--teal)}
+#pinWrap .pb{display:flex;gap:10px}
+#pinWrap button{background:#ffffff1f;border:2px solid #ffffff44;color:#fff;border-radius:12px;padding:10px 22px;
+  font-weight:900;font-size:clamp(12px,1.7vh,18px);font-family:inherit;cursor:pointer}
+#pinWrap button:focus{outline:3px solid var(--teal);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -467,6 +479,11 @@ body.phone #epg .sheet{max-height:86vh}
 
 <!-- menu -->
 <div id="menu"><div class="box" id="menubox"></div></div>
+<div id="pinWrap"><div class="pbox">
+  <div class="pt" id="pinMsg">اكتب الـPIN</div>
+  <input id="pinIn" readonly inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••">
+  <div class="pb"><button id="pinOk">تأكيد</button><button id="pinX">إلغاء</button></div>
+</div></div>
 
 <div id="acct"><div class="sheet">
   <div class="eh"><div class="ttl">الحسابات</div>
@@ -987,7 +1004,12 @@ function renderRows(){
     b.appendChild(el('span','ic',isCat?catIcon(label):(fixed[id]||'📁')));
     b.appendChild(el('span','n',label));
     if(count!=null)b.appendChild(el('span','c',num(count)));
-    b.onclick=function(){cat=id;sub=null;viewCache={k:null,list:null};renderRows();renderGrid();focusFirstCard();if(isPhone)drawer(false)};
+    b.onclick=function(){
+      if(isLocked(tab,id)){
+        askPin('قسم مقفول — اكتب الـPIN',function(){cat=id;sub=null;viewCache={k:null,list:null};renderRows();renderGrid();focusFirstCard();if(isPhone)drawer(false)});
+        return;
+      }
+      cat=id;sub=null;viewCache={k:null,list:null};renderRows();renderGrid();focusFirstCard();if(isPhone)drawer(false)};
     box.appendChild(b);
   }
   var L=tab==='live'?{all:'الكل',fav:'المفضلة',cont:'سجل القنوات',nw:'أضيف حديثاً'}
@@ -1282,6 +1304,7 @@ function renderHero(){
   heroLoadInfo();
   clearTimeout(heroTimer);
   if(heroList.length>1&&!heroHold)heroTimer=setTimeout(heroNext,7000);
+  if(!window.__epChecked){window.__epChecked=1;setTimeout(checkNewEpisodes,5000)}
 }
 /* the hero rotates on its own; it stops while the remote is on it */
 (function(){
@@ -1301,7 +1324,11 @@ $('heroMy').onclick=function(){
   else{f[k]={n:heroIt.name||heroIt.title||'',p:posterOf(heroIt),t:heroTab,c:heroIt.category_id};toast('اتضاف لقائمتي')}
   kvSet('iptv-fav',f);renderHero();renderRows();
 };
-function openItem(it,t){
+function openItem(it,t,ok){
+  if(!ok&&isLocked(t,it&&it.category_id)){
+    askPin('قسم مقفول — اكتب الـPIN',function(){openItem(it,t,true)});
+    return;
+  }
   tab=t;cat=null;sub=null;query='';$('q2').value='';
   renderKinds();renderRows();setNav();loadTab();
   setTimeout(function(){pick(it)},40);
@@ -1522,6 +1549,49 @@ function goBack(){
   try{if(window.Android&&Android.iptvExit){Android.iptvExit();return}}catch(e){}
   try{location.href='index.html'}catch(e){}
 }
+/* ---------- PIN lock for sections ---------- */
+function pinGet(){return String(kvGet('iptv-pin','')||'')}
+function locks(){var v=kvGet('iptv-locks',[]);return Array.isArray(v)?v:[]}
+function isLocked(t,cid){return locks().indexOf(String(t)+'|'+String(cid))>=0}
+function setLock(t,cid,on){
+  var L=locks(),k=String(t)+'|'+String(cid),i=L.indexOf(k);
+  if(on&&i<0)L.push(k);
+  if(!on&&i>=0)L.splice(i,1);
+  kvSet('iptv-locks',L);
+}
+var pinCb=null;
+function askPin(msg,cb,fresh){
+  var w=$('pinWrap');if(!w)return;
+  $('pinMsg').textContent=msg||'اكتب الـPIN';
+  $('pinIn').value='';
+  pinCb={cb:cb,fresh:!!fresh};
+  w.classList.add('on');
+  setTimeout(function(){try{$('pinIn').focus()}catch(e){}},60);
+}
+function closePin(){$('pinWrap').classList.remove('on');pinCb=null}
+function openPinAdmin(){
+  var box=$('menubox');box.innerHTML='';
+  if(!pinGet()){
+    addMenu('حدد PIN جديد (٤ أرقام)',function(){closeMenu();askPin('اكتب PIN جديد',function(v){kvSet('iptv-pin',v);toast('الـPIN اتحدد');openPinAdmin()},true)});
+  }else{
+    addMenu('تغيير الـPIN',function(){closeMenu();askPin('اكتب الـPIN الحالي',function(){
+      askPin('اكتب الـPIN الجديد',function(v){kvSet('iptv-pin',v);toast('الـPIN اتغير')},true)})});
+  }
+  var list=(cats[tab]||[]);
+  if(!list.length)addMenu('مفيش أقسام لسه',function(){});
+  list.forEach(function(c){
+    var cid=String(c.category_id),on=isLocked(tab,cid);
+    addMenu((on?'🔓 ':'🔒 ')+String(c.category_name||'—'),function(){
+      if(!pinGet()){toast('حدد PIN الأول');return}
+      setLock(tab,cid,!on);
+      toast(on?'اتفتح: '+(c.category_name||''):'اتقفل: '+(c.category_name||''));
+      openPinAdmin();
+    });
+  });
+  addMenu('إغلاق',closeMenu);
+  $('menu').classList.add('on');
+  var b=box.querySelector('button');if(b)b.focus();
+}
 function openMenu(){
   var box=$('menubox');box.innerHTML='';
   var card=document.activeElement&&document.activeElement._it;
@@ -1531,6 +1601,8 @@ function openMenu(){
     addMenu('شغّل',function(){pick(card)});
     if(tab==='live'&&creds.kind!=='m3u')addMenu('دليل القناة والرجوع (EPG)',function(){closeMenu();openEpg(card)});
   }
+  addMenu('حلقات جديدة ('+newEps().length+')',function(){closeMenu();openNewEps()});
+  addMenu('قفل الأقسام (PIN)',function(){closeMenu();openPinAdmin()});
   addMenu('الحسابات (تبديل/إضافة)',function(){closeMenu();openAccts()});
   addMenu('اختبار سرعة السيرفرات',function(){closeMenu();speedTest()});
   addMenu('التنبيهات ('+rems().filter(function(x){return !x.fired&&x.st>Math.floor(Date.now()/1000)-600}).length+')',function(){closeMenu();openRems()});
@@ -1926,6 +1998,15 @@ function toast(msg,fn,noFocus){
 }
 function closeToast(){$('toast').classList.remove('on');toastFn=null}
 $('toastX').onclick=function(){closeToast()};
+$('pinOk').onclick=function(){
+  var v=String($('pinIn').value||'').replace(/\D/g,'').slice(0,4);
+  if(v.length!==4){toast('اكتب ٤ أرقام');return}
+  var p=pinCb;if(!p)return;
+  if(p.fresh){var f=p.cb;closePin();if(f)f(v);return}
+  if(v!==pinGet()){toast('الـPIN غلط');$('pinIn').value='';return}
+  var f2=p.cb;closePin();if(f2)f2();
+};
+$('pinX').onclick=function(){closePin()};
 $('toastBtn').onclick=function(){var f=toastFn;closeToast();if(f)f()};
 
 /* ---------- http with status (for the speed test) ---------- */
@@ -1984,6 +2065,62 @@ function renderSpd(out){
 }
 
 /* ---------- reminders (EPG) ---------- */
+/* ---------- new-episode alerts for the series in قائمتي ---------- */
+function epsSnap(){var v=kvGet('iptv-epssnap',{});return (v&&typeof v==='object')?v:{}}
+function newEps(){var v=kvGet('iptv-neweps',[]);return Array.isArray(v)?v:[]}
+function saveNewEps(v){kvSet('iptv-neweps',v)}
+var epChecking=false;
+function checkNewEpisodes(){
+  if(epChecking||!creds||creds.kind==='m3u')return;
+  var f=favs(),ids=[];
+  Object.keys(f).forEach(function(k){
+    if(k.indexOf('series|')===0)ids.push({k:k,sid:k.split('|')[1],n:f[k].n||''});
+  });
+  if(!ids.length)return;
+  epChecking=true;
+  var snap=epsSnap(),found=[];
+  Promise.all(ids.slice(0,15).map(function(x){
+    return api('get_series_info','series_id='+encodeURIComponent(x.sid)).then(function(j){
+      var eps=0,maxS=0,maxE=0,seasons=(j&&j.episodes)||{};
+      Object.keys(seasons).forEach(function(sn){(seasons[sn]||[]).forEach(function(e){
+        eps++;var a=Number(sn)||0,b=Number(e.episode_num)||0;
+        if(a>maxS||(a===maxS&&b>maxE)){maxS=a;maxE=b}
+      })});
+      if(!eps)return;
+      var old=snap[x.sid];
+      if(old&&old.eps&&eps>old.eps)found.push({sid:x.sid,n:x.n||'',eps:eps,old:old.eps,s:maxS,e:maxE,at:Date.now()});
+      snap[x.sid]={eps:eps,at:Date.now()};
+    }).catch(function(){return null});
+  })).then(function(){
+    kvSet('iptv-epssnap',snap);
+    epChecking=false;
+    if(!found.length)return;
+    var list=newEps();
+    found.forEach(function(x){
+      if(!list.some(function(y){return String(y.sid)===String(x.sid)&&y.eps===x.eps}))list.push(x);
+    });
+    saveNewEps(list.slice(-40));
+    toast(found.length===1?('حلقة جديدة: '+found[0].n):(found.length+' مسلسلات فيها حلقات جديدة'));
+  });
+}
+function openNewEps(){
+  ovOpen('حلقات جديدة');
+  var box=$('spdList'),list=newEps();
+  if(!list.length){box.appendChild(el('div','msg','مفيش حلقات جديدة. التنبيه بيشتغل على المسلسلات اللي في «قائمتي».'));return}
+  list.slice().reverse().forEach(function(x){
+    var b=el('button','srow');
+    b.appendChild(el('div','nm',x.n||('مسلسل '+x.sid)));
+    b.appendChild(el('span','ms','م'+x.s+' • حلقة '+x.e));
+    b.onclick=function(){
+      var it=null;(data.series||[]).forEach(function(z){if(String(z.series_id)===String(x.sid))it=z});
+      if(!it)it={series_id:x.sid,name:x.n};
+      ovClose();openItem(it,'series',true);
+    };
+    box.appendChild(b);
+  });
+  box.appendChild(el('div','msg','اضغط على مسلسل تفتحه.'));
+  var f=box.querySelector('button');if(f)f.focus();
+}
 function rems(){var r=kvGet('iptv-rem',[]);return Array.isArray(r)?r:[]}
 function saveRems(r){kvSet('iptv-rem',r)}
 function addRem(it,st,title){
