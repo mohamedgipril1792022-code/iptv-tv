@@ -44,6 +44,7 @@ public class PlayerActivity extends Activity {
     private PlayerView view;
     private TextView stats, err, barTitle, barTime, barGuide;
     private LinearLayout bar;
+    private Button playPill;
     private SeekBar barSeek;
     private LinearLayout errBox;
     private Button webBtn;
@@ -113,7 +114,10 @@ public class PlayerActivity extends Activity {
         bar.addView(pill("رجوع", v -> { setResult(RESULT_OK, new Intent()); finish(); }));
         firstPill = pill("\u23EA  ٣٠ ث", v -> jump(-30000));
         bar.addView(firstPill);
-        bar.addView(pill("تشغيل / إيقاف", v -> togglePlay()));
+        playPill = pill("تشغيل / إيقاف", v -> togglePlay());
+        playPill.setBackgroundColor(0xFF33D17F);
+        playPill.setTextColor(0xFF06240F);
+        bar.addView(playPill);
         bar.addView(pill("٣٠ ث  \u23E9", v -> jump(30000)));
         qualityPill = pill("\u2699 الجودة", v -> openQuality());
         qualityPill.setVisibility(View.GONE);   // shown only when the stream really carries more than one quality

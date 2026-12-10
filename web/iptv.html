@@ -391,6 +391,60 @@ body.phone #epg .sheet{max-height:86vh}
 #pinWrap button{background:#ffffff1f;border:2px solid #ffffff44;color:#fff;border-radius:12px;padding:10px 22px;
   font-weight:900;font-size:clamp(12px,1.7vh,18px);font-family:inherit;cursor:pointer}
 #pinWrap button:focus{outline:3px solid var(--teal);outline-offset:2px}
+
+/* ===== calm design: design 1 ported to the TV ===== */
+:root{--teal:#33d17f;--acc:#33d17f}
+body{background:#0a0b0d}
+.hero{height:clamp(300px,40vh,400px);border-radius:18px;overflow:hidden;margin:0 0 clamp(10px,1.6vh,20px)}
+.hero .himg{position:absolute;inset:0;width:100%;padding:0;justify-content:flex-start;z-index:1}
+.hero .himg img{width:100%;height:100%;object-fit:cover;object-position:center 38%;border-radius:0;box-shadow:none;filter:brightness(.45) contrast(1.05) saturate(1.1)}
+.hero .hfade{background:linear-gradient(90deg,rgba(10,11,13,.35),rgba(10,11,13,.9) 55%,#0a0b0d 94%),linear-gradient(to top,rgba(10,11,13,.85),rgba(10,11,13,0) 45%)}
+.hero .hcopy{width:min(56%,900px);justify-content:center;padding:0 clamp(28px,3.4vw,64px)}
+.hero h1{font-size:clamp(28px,4.8vh,52px);letter-spacing:-.5px}
+.hero p{max-width:46ch}
+#heroPlay{background:var(--acc);color:#06240f}
+#heroPlay:focus,#heroMy:focus{outline:3px solid #fff;outline-offset:3px}
+#cwrap,#cwrap.on{display:none}
+#crow,#homeCont{display:flex;flex-direction:column;gap:0;overflow:visible;padding:0}
+#crow .cc,.hstrip .cc{display:flex;align-items:center;gap:16px;width:100%;height:clamp(56px,7.4vh,74px);padding:6px 14px;border-radius:12px;text-align:start}
+#crow .cc+.cc,.hstrip .cc+.cc{border-top:1px solid #ffffff10}
+#crow .cc .ph,.hstrip .cc .ph{width:clamp(76px,9.4vh,104px);height:clamp(44px,5.6vh,60px);aspect-ratio:auto;border-radius:8px;flex:0 0 auto;border:0}
+#crow .cc .cap,.hstrip .cc .cap{margin:0;font-size:clamp(14px,1.9vh,19px);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#crow .cc .sub,.hstrip .cc .sub{margin:0;font-size:clamp(11px,1.4vh,14px);color:var(--dim)}
+#crow .cc .chev,.hstrip .cc .chev{margin-inline-start:auto;color:#6f767d;font-size:clamp(14px,1.9vh,22px)}
+#crow .cc:focus,.hstrip .cc:focus{outline:none;transform:none;background:#15181d;box-shadow:inset 0 0 0 2px var(--acc)}
+#crow .cc:focus .ph,.hstrip .cc:focus .ph{border-color:transparent;box-shadow:none}
+#crow .cc:focus .chev,.hstrip .cc:focus .chev{color:var(--acc)}
+.hrow .chead,.hblock .chead{font-weight:700;font-size:clamp(15px,2.1vh,22px);margin:0 0 clamp(6px,1vh,12px)}
+.hc{width:clamp(130px,17vh,196px)}
+.hc .ph{border-radius:10px;border:1px solid #ffffff10}
+.hc:focus{transform:scale(1.05)}
+.hc:focus .ph{border-color:var(--acc);box-shadow:0 0 0 3px #33d17f88}
+.hc .cap{font-weight:600;font-size:clamp(12px,1.5vh,15px)}
+.hc .sub{font-size:clamp(10px,1.3vh,13px)}
+aside{width:min(520px,92vw);background:#111317;border-inline-start:1px solid #ffffff10}
+aside .ahead .ttl{font-size:clamp(18px,2.4vh,26px);font-weight:800}
+.row{height:clamp(46px,6vh,62px);border-radius:12px;font-size:clamp(15px,1.9vh,19px)}
+aside .row:focus,aside .row.sel{outline:none;background:#15181d!important;color:#fff!important;box-shadow:inset 0 0 0 2px var(--acc)}
+#grid.rows{display:flex;flex-direction:column;gap:0}
+#grid.rows .card{display:flex;align-items:center;gap:16px;width:100%;height:clamp(56px,7.4vh,74px);padding:6px 14px;border-radius:12px;text-align:start}
+#grid.rows .card+.card{border-top:1px solid #ffffff10}
+#grid.rows .card .ph{width:clamp(76px,9.4vh,104px);height:clamp(44px,5.6vh,60px);aspect-ratio:auto;border-radius:8px;flex:0 0 auto}
+#grid.rows .card .cap{margin:0;font-size:clamp(14px,1.9vh,19px);font-weight:600;text-align:start}
+#grid.rows .card:focus{outline:none;background:#15181d;box-shadow:inset 0 0 0 2px var(--acc)}
+#grid.rows .card .chev{margin-inline-start:auto;color:#6f767d;font-size:clamp(14px,1.9vh,22px)}
+#grid.rows .card:focus .chev{color:var(--acc)}
+#grid.rows .card:focus .ph{border-color:transparent;box-shadow:none}
+#seasonBar{display:flex;gap:10px;margin:0 0 clamp(8px,1.2vh,14px);flex-wrap:wrap}
+#seasonBar button{background:#ffffff0d;border:2px solid transparent;color:#c9ced4;border-radius:11px;padding:clamp(6px,.9vh,10px) clamp(14px,1.6vw,22px);font-size:clamp(13px,1.7vh,17px);font-weight:700;font-family:inherit;cursor:pointer}
+#seasonBar button.on{background:var(--acc);color:#06240f}
+#seasonBar button:focus{outline:3px solid #fff;outline-offset:2px}
+.pbar{background:linear-gradient(transparent,#0a0b0de6 40%);gap:10px;padding:26px clamp(24px,3vw,56px) 22px}
+.pbar button{background:#ffffff12;border:2px solid transparent;border-radius:13px;color:#e8ebee;font-weight:700}
+.pbar button:focus{outline:3px solid #fff;outline-offset:2px;background:#ffffff1f}
+#pp{background:var(--acc);color:#06240f}
+.pbar .seek{height:6px;background:#ffffff2b}
+.pbar .seek i{background:var(--acc)}
 </style>
 </head>
 <body>
@@ -1172,9 +1226,12 @@ function renderCont(){
     var pct=x.d?Math.min(100,Math.max(3,Math.round((x.pos||0)/x.d*100))):3;
     bar.style.width=pct+'%';pb.appendChild(bar);ph.appendChild(pb);
     b.appendChild(ph);
-    b.appendChild(el('div','cap',x.n||'—'));
+    var tw=el('div','ctxt');
+    tw.appendChild(el('div','cap',x.n||'—'));
     var left=x.d?Math.max(0,Math.round((x.d-(x.pos||0))/60)):0;
-    b.appendChild(el('div','sub',left?('فاضل '+left+' دقيقة'):''));
+    tw.appendChild(el('div','sub',left?('فاضل '+left+' دقيقة'):''));
+    b.appendChild(tw);
+    b.appendChild(el('div','chev','\u2039'));
     b._c=x;
     b.onclick=function(){resumeCont(this._c)};
     row.appendChild(b);
@@ -1342,7 +1399,7 @@ function renderHomeCont(){
   if(!list.length){block.style.display='none';$('hcontN').textContent='';return}
   block.style.display='';
   $('hcontN').textContent='('+num(list.length)+')';
-  list.slice(0,24).forEach(function(x){
+  list.slice(0,4).forEach(function(x){
     var b=el('button','cc'),ph=el('div','ph');
     if(x.p){var im=document.createElement('img');im.loading='lazy';im.src=x.p;
       im.onerror=function(){this.style.display='none'};ph.appendChild(im)}
@@ -1351,9 +1408,12 @@ function renderHomeCont(){
     var pct=x.d?Math.min(100,Math.max(3,Math.round((x.pos||0)/x.d*100))):3;
     bar.style.width=pct+'%';pb.appendChild(bar);ph.appendChild(pb);
     b.appendChild(ph);
-    b.appendChild(el('div','cap',x.n||'—'));
+    var tw=el('div','ctxt');
+    tw.appendChild(el('div','cap',x.n||'—'));
     var left=x.d?Math.max(0,Math.round((x.d-(x.pos||0))/60)):0;
-    b.appendChild(el('div','sub',left?('فاضل '+left+' دقيقة'):''));
+    tw.appendChild(el('div','sub',left?('فاضل '+left+' دقيقة'):''));
+    b.appendChild(tw);
+    b.appendChild(el('div','chev','\u2039'));
     b._c=x;
     b.onclick=function(){resumeCont(this._c)};
     row.appendChild(b);
@@ -1405,7 +1465,8 @@ function renderHome(){
   if(!nwBox){
     nwBox=el('div','hblock');nwBox.id='hnew';
     var cb=$('hcontBlock');
-    if(cb&&cb.parentNode)cb.parentNode.insertBefore(nwBox,cb);
+    if(cb&&cb.parentNode&&cb.nextSibling)cb.parentNode.insertBefore(nwBox,cb.nextSibling);
+    else if(cb&&cb.parentNode)cb.parentNode.appendChild(nwBox);
     else if(secs.parentNode)secs.parentNode.insertBefore(nwBox,secs);
   }
   nwBox.innerHTML='';
@@ -1420,6 +1481,7 @@ function renderHome(){
     made++;
   }
   [['series','مسلسلات'],['vod','أفلام']].forEach(function(sec){
+    if(true)return;   /* one calm home: categories are in the الأقسام drawer */
     var t=sec[0],list=data[t]||[],cs=cats[t]||[];
     if(!list.length)return;
     var byCat={};
@@ -1454,7 +1516,7 @@ function renderGrid(){
   if(cw&&home)cw.classList.remove('on');
   if(home){renderHome();return}
   var grid=$('grid');grid.innerHTML='';shown=0;
-  grid.className='grid'+(tab==='live'?' logos':'');
+  grid.className='grid'+(tab==='live'?' logos':'')+(query?' rows':'');
   var list=viewList();
   var gh=$('ghead');
   if(gh){
@@ -1665,21 +1727,50 @@ function openSeries(it){
           id:(e.id!=null?e.id:e.stream_id),ext:(e.container_extension||'mp4'),_ser:it.name})})});
     });
     eps.sort(function(a,b){return (Number(a.season)||0)-(Number(b.season)||0)||(Number(a.episode)||0)-(Number(b.episode)||0)});
-    sub=it.series_id;grid.innerHTML='';
+    sub=it.series_id;grid.innerHTML='';grid.className='grid rows';
+    var gh0=$('ghead');if(gh0){gh0.classList.remove('on');gh0.textContent=''}
     if(!eps.length){grid.innerHTML='<div class="msg wide">مفيش حلقات</div>';return}
-    eps.forEach(function(e){
-      var card=el('button','card'),ph=el('div','ph');
-      var im=posterOf(it);
-      if(im){var i2=document.createElement('img');i2.loading='lazy';i2.src=im;ph.appendChild(i2)}
-      else ph.appendChild(el('div','noimg','حلقة '+e.episode));
-      card.appendChild(ph);card.appendChild(el('div','cap','م'+e.season+' • '+e.title));
-      card.onclick=function(){
-        var u=creds.server+'/series/'+encodeURIComponent(creds.user)+'/'+encodeURIComponent(creds.pass)+'/'+e.id+'.'+e.ext;
-        play(u,'م'+e.season+' • '+e.title,{_ep:true,series_id:it.series_id,season:e.season,episode:e.episode,id:e.id,name:'م'+e.season+' • '+e.title,stream_icon:posterOf(it)});
-      };
-      grid.appendChild(card);
-    });
-    focusFirstCard();
+    var seasons=[];eps.forEach(function(e){var s=String(e.season);if(seasons.indexOf(s)<0)seasons.push(s)});
+    var cur=seasons[0]||'1';
+    var bar=el('div','');bar.id='seasonBar';
+    grid.parentNode.insertBefore(bar,grid);
+    function drawSeason(){
+      bar.innerHTML='';
+      seasons.forEach(function(s){
+        var ch=el('button','',(seasons.length>1?('الموسم '+s):('الموسم '+s)));
+        if(s===cur)ch.className='on';
+        ch.onclick=function(){cur=s;drawSeason();drawEps()};
+        bar.appendChild(ch);
+      });
+      var cnt=el('span','',num(eps.filter(function(e){return String(e.season)===cur}).length)+' حلقة');
+      cnt.style.cssText='color:#8d939a;font-size:clamp(11px,1.5vh,15px);align-self:center;margin-inline-start:6px';
+      bar.appendChild(cnt);
+    }
+    function drawEps(){
+      grid.innerHTML='';
+      var first=null;
+      eps.filter(function(e){return String(e.season)===cur}).forEach(function(e){
+        var card=el('button','card'),ph=el('div','ph');
+        var im=posterOf(it);
+        if(im){var i2=document.createElement('img');i2.loading='lazy';i2.src=im;ph.appendChild(i2)}
+        else ph.appendChild(el('div','noimg','حلقة '+e.episode));
+        card.appendChild(ph);
+        var tw=el('div','ctxt');
+        tw.appendChild(el('div','cap',num(Number(e.episode)||0)+' · '+e.title));
+        var done=kvGet('iptv-done-'+it.series_id+'-'+e.season+'-'+e.episode,0);
+        tw.appendChild(el('div','sub',done?'شوهدت':'م'+e.season+' · حلقة '+e.episode));
+        card.appendChild(tw);
+        card.appendChild(el('div','chev','\u2039'));
+        card.onclick=function(){
+          var u=creds.server+'/series/'+encodeURIComponent(creds.user)+'/'+encodeURIComponent(creds.pass)+'/'+e.id+'.'+e.ext;
+          play(u,'م'+e.season+' • '+e.title,{_ep:true,series_id:it.series_id,season:e.season,episode:e.episode,id:e.id,name:'م'+e.season+' • '+e.title,stream_icon:posterOf(it)});
+        };
+        grid.appendChild(card);
+        if(!first)first=card;
+      });
+      if(first)first.focus();
+    }
+    drawSeason();drawEps();
   }).catch(function(){grid.innerHTML='<div class="msg wide">مش عارف يجيب الحلقات</div>'});
 }
 
