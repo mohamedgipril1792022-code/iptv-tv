@@ -44,7 +44,7 @@ public class PlayerActivity extends Activity {
     private PlayerView view;
     private TextView stats, err, barTitle, barTime, barGuide;
     private LinearLayout bar;
-    private Button playPill;
+    private TextView playPill;
     private SeekBar barSeek;
     private LinearLayout errBox;
     private Button webBtn;
