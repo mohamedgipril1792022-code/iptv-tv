@@ -63,3 +63,14 @@ jobs:
           files: app/build/outputs/apk/release/*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish official
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: IPTV app ${{ github.run_number }}
+          body: "code=${{ github.run_number }}"
+          prerelease: false
+          make_latest: true
+          files: app/build/outputs/apk/release/*.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
