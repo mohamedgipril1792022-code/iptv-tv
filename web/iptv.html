@@ -1601,6 +1601,7 @@ function openMenu(){
     addMenu('شغّل',function(){pick(card)});
     if(tab==='live'&&creds.kind!=='m3u')addMenu('دليل القناة والرجوع (EPG)',function(){closeMenu();openEpg(card)});
   }
+  addMenu('دليل البرامج (شبكة)',function(){closeMenu();openEpgGrid()});
   addMenu('حلقات جديدة ('+newEps().length+')',function(){closeMenu();openNewEps()});
   addMenu('قفل الأقسام (PIN)',function(){closeMenu();openPinAdmin()});
   addMenu('الحسابات (تبديل/إضافة)',function(){closeMenu();openAccts()});
@@ -2101,6 +2102,37 @@ function checkNewEpisodes(){
     });
     saveNewEps(list.slice(-40));
     toast(found.length===1?('حلقة جديدة: '+found[0].n):(found.length+' مسلسلات فيها حلقات جديدة'));
+  });
+}
+function openEpgGrid(){
+  ovOpen('دليل البرامج — القنوات');
+  var box=$('spdList'),list=(data.live||[]).slice(0,18),now=Math.floor(Date.now()/1000);
+  if(!list.length){box.appendChild(el('div','msg','افتح تاب «بث مباشر» الأول عشان القنوات تتحمّل.'));return}
+  var rows=[];
+  list.forEach(function(ch){
+    var row=el('button','srow');
+    row.appendChild(el('div','nm',ch.name||''));
+    var ms=el('span','ms','…');row.appendChild(ms);
+    row.onclick=function(){ovClose();openEpg(ch)};
+    box.appendChild(row);rows.push({ch:ch,el:ms});
+  });
+  box.appendChild(el('div','msg','اضغط على قناة تفتح دليلها الكامل وتعمل تنبيه على أي برنامج.'));
+  var f=box.querySelector('button');if(f)f.focus();
+  rows.forEach(function(r){
+    var sid=r.ch.stream_id!=null?r.ch.stream_id:r.ch.id;
+    api('get_short_epg','stream_id='+encodeURIComponent(sid)+'&limit=6').then(function(j){
+      var ps=(j&&j.epg_listings)||[],cur=null,next=null,i;
+      for(i=0;i<ps.length;i++){
+        var st=Number(ps[i].start_timestamp||0),en=Number(ps[i].stop_timestamp||0);
+        if(st&&en&&st<=now&&en>now){cur=ps[i];next=ps[i+1]||null;break}
+      }
+      if(!cur&&ps.length)cur=ps[0];
+      if(!cur){r.el.textContent='مفيش دليل';return}
+      var t='',nt='';
+      try{t=b64(cur.title)||''}catch(e){t=''}
+      try{nt=next?(b64(next.title)||''):''}catch(e){nt=''}
+      r.el.textContent=hhmm(Number(cur.start_timestamp||0))+' '+t+(nt?('   ← '+nt):'');
+    }).catch(function(){r.el.textContent='مفيش دليل'});
   });
 }
 function openNewEps(){
