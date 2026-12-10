@@ -723,22 +723,28 @@ function keyName(ev){
   return ({37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',13:'Enter',8:'Backspace',27:'Escape',
     32:' ',4:'GoBack',23:'DPAD_CENTER',19:'Pause',415:'Play',82:'Menu',93:'ContextMenu'})[c]||k;
 }
-var lastBody=null,hdrIds=['bback','bsearch','bmenu','bcats'];
-function hdrEls(){return hdrIds.map(function(i){return $(i)}).filter(function(e){return e&&e.offsetParent!==null})}
-function inHdr(e){return !!e&&hdrIds.indexOf(e.id)>=0}
+var lastBody=null;
+/* every button in the top bar, ordered by where it sits on screen (RTL safe) */
+function hdrEls(){
+  var arr=[].slice.call(document.querySelectorAll('header button')).filter(function(e){return e.offsetParent!==null});
+  arr.sort(function(a,b){return a.getBoundingClientRect().left-b.getBoundingClientRect().left});
+  return arr;
+}
+function inHdr(e){return !!(e&&e.closest&&e.closest('header'))}
 function navMove(dx,dy){
   var els=focusables();if(!els.length)return;
   var cur=document.activeElement;
   if(inHdr(cur)){
     if(dy<0)return;                                     // already at the top bar
     if(dy>0){
-      var back=(lastBody&&lastBody.offsetParent!==null)?lastBody:$('q');
+      var back=(lastBody&&lastBody.offsetParent!==null)?lastBody:null;
+      if(!back)back=$('heroPlay')||document.querySelector('#homeCont .cc')||document.querySelector('#hsecs .hc')||document.querySelector('#grid .card');
       if(back){back.focus();try{back.scrollIntoView({block:'nearest'})}catch(e){}}
       return;
     }
     var hs=hdrEls();
     if(dx&&hs.length>1){
-      // pick by where the buttons actually sit on screen: in RTL the DOM order runs the other way
+      // walk by where the buttons actually sit on screen, so left/right always matches the eye
       var cr=cur.getBoundingClientRect(),ccx=cr.left+cr.width/2,bestH=null,bsH=1e18;
       hs.forEach(function(e){
         if(e===cur)return;
@@ -746,7 +752,8 @@ function navMove(dx,dy){
         if(dx>0?vx<=0:vx>=0)return;
         var sc=Math.abs(vx);if(sc<bsH){bsH=sc;bestH=e}
       });
-      if(bestH){bestH.focus();return}
+      if(bestH){bestH.focus();try{bestH.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}return}
+      return;
     }
     return;
   }
