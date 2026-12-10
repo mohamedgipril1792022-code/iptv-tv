@@ -706,7 +706,7 @@ function focusables(){
     return pv;
   }
   var railOpen=!!document.querySelector('aside.open');
-  var groups=[['#nav .nb'],['header .hbtn'],['#hero button'],['#homeCont .cc'],['#hsecs .hc'],['#langBar button'],['#seasonBar button'],['#crow .cc'],['#grid .card']];
+  var groups=[['#nav .nb'],['header .hbtn'],['#hero button'],['#homeCont .cc'],['#hnew .hc'],['#hsecs .hc'],['#langBar button'],['#seasonBar button'],['#crow .cc'],['#grid .card']];
   if(railOpen)groups=[['#q'],['#kinds button'],['#rows .row']].concat(groups);
   groups.forEach(function(s){
     var list=document.querySelectorAll(s[0]);
@@ -876,6 +876,25 @@ document.addEventListener('keydown',function(ev){
   var inRow=!!(bf2&&bf2.classList&&bf2.classList.contains('row'));
   var inCont=!!(bf2&&bf2.classList&&bf2.classList.contains('cc'));
   var inGrid=!!(bf2&&bf2.classList&&bf2.classList.contains('card'));
+  /* explicit vertical chain on the home screen: hero -> continue rows -> newest row -> back up */
+  if($('homerows').classList.contains('on')&&(k==='ArrowDown'||k==='ArrowUp')){
+    var contRows=[].slice.call(document.querySelectorAll('#homeCont .cc'));
+    var newest=[].slice.call(document.querySelectorAll('#hnew .hc, #hsecs .hc'));
+    var inHero=!!(bf2&&bf2.closest&&bf2.closest('#hero'));
+    var ci=contRows.indexOf(bf2),ni=newest.indexOf(bf2);
+    var fs=function(e){if(!e)return;try{e.focus();e.scrollIntoView({block:'center',inline:'nearest'})}catch(_){}};
+    if(inHero&&k==='ArrowDown'){ev.preventDefault();fs(contRows[0]||newest[0]||document.querySelector('#grid .card'));return}
+    if(ci>=0&&k==='ArrowDown'){ev.preventDefault();fs(contRows[ci+1]||newest[0]);return}
+    if(ci>=0&&k==='ArrowUp'){ev.preventDefault();fs(ci>0?contRows[ci-1]:$('heroPlay'));return}
+    if(ni>=0&&k==='ArrowUp'){
+      var topRow=newest.length?Math.round(newest[0].getBoundingClientRect().top):0;
+      if(Math.abs(Math.round(bf2.getBoundingClientRect().top)-topRow)<8){
+        ev.preventDefault();
+        fs(contRows.length?contRows[contRows.length-1]:$('heroPlay'));
+        return;
+      }
+    }
+  }
   if(inRow&&(k==='ArrowLeft'||k==='ArrowRight')){
     ev.preventDefault();drawer(false);
     var t1=document.querySelector('#hsecs .hc')||document.querySelector('#homeCont .cc')||$('heroPlay')||
