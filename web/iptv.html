@@ -738,8 +738,7 @@ function navMove(dx,dy){
   if(inHdr(cur)){
     if(dy<0)return;                                     // already at the top bar
     if(dy>0){
-      var back=(lastBody&&lastBody.offsetParent!==null)?lastBody:null;
-      if(!back)back=$('heroPlay')||document.querySelector('#homeCont .cc')||document.querySelector('#hsecs .hc')||document.querySelector('#grid .card');
+      var back=(lastBody&&lastBody.offsetParent!==null)?lastBody:firstBody();
       if(back){back.focus();try{back.scrollIntoView({block:'nearest'})}catch(e){}}
       return;
     }
@@ -994,15 +993,24 @@ function setNav(){
   var on=cat==='__home'?'nbHome':(cat==='__fav'?'nbFav':(tab==='live'?'nbLive':tab==='vod'?'nbVod':'nbSeries'));
   ['nbHome','nbLive','nbVod','nbSeries','nbFav'].forEach(function(id){var b=$(id);if(b)b.classList.toggle('on',id===on)});
 }
-function navGo(t,home){
+function navGo(t,home,stay){
   if(home){
     cat='__home';sub=null;query='';catQuery='';$('q2').value='';
     $('hsearch').classList.remove('on');$('btitle').style.display='';
-    renderRows();renderGrid();setNav();focusFirstCard();return;
+    renderRows();renderGrid();setNav();if(!stay)focusFirstCard();return;
   }
   tab=t;cat='__all';sub=null;query='';catQuery='';$('q2').value='';
   $('hsearch').classList.remove('on');$('btitle').style.display='';
-  renderKinds();renderRows();setNav();loadTab();focusFirstCard();
+  renderKinds();renderRows();setNav();loadTab();if(!stay)focusFirstCard();
+}
+/* the first thing below the bar on whatever screen is showing: the grid, the language chips, the category chips */
+function firstBody(){
+  var sels=['#langBar button','#crow .cc','#q2','#grid .card','#homeCont .cc','#hnew .hc','#hsecs .hc','#rows .row','#heroPlay'];
+  for(var i=0;i<sels.length;i++){
+    var l=document.querySelectorAll(sels[i]);
+    for(var j=0;j<l.length;j++) if(l[j].offsetParent!==null) return l[j];
+  }
+  return null;
 }
 function items(){return data[tab]||[]}
 var viewCache={k:null,list:null},countCache={};
@@ -1688,6 +1696,16 @@ $('nbLive').onclick=function(){navGo('live',false)};
 $('nbVod').onclick=function(){navGo('vod',false)};
 $('nbSeries').onclick=function(){navGo('series',false)};
 $('nbFav').onclick=function(){tab=tab||'vod';cat='__fav';sub=null;renderRows();renderGrid();setNav();focusFirstCard()};
+/* moving across the top bar switches the screen as it highlights, and the highlight always matches what is on screen */
+['nbHome','nbLive','nbVod','nbSeries','nbFav'].forEach(function(id){
+  var b=$(id);if(!b)return;
+  b.addEventListener('focus',function(){
+    if(id==='nbHome'){if(cat!=='__home')navGo(null,true,true);return}
+    if(id==='nbFav'){if(cat!=='__fav'){tab=tab||'vod';cat='__fav';sub=null;renderRows();renderGrid();setNav()}return}
+    var t=id==='nbLive'?'live':id==='nbVod'?'vod':'series';
+    if(cat==='__home'||cat==='__fav'||tab!==t)navGo(t,false,true);
+  });
+});
 $('bcats').onclick=function(){drawer(!drawerOpen())};
 if($('acatClose'))$('acatClose').onclick=function(){drawer(false)};
 if($('menu2'))$('menu2').onclick=function(){drawer(!drawerOpen())};
