@@ -913,6 +913,12 @@ document.addEventListener('keydown',function(ev){
     ev.preventDefault();
     if(ev.repeat)return;
     var lc=document.activeElement;
+    if(lc&&lc.classList&&lc.classList.contains('cc')&&lc._c){
+      // OK held on a continue-watching row asks to drop it; a quick tap resumes it
+      lpKey=k;lpFired=false;clearTimeout(lpTimer);
+      lpTimer=setTimeout(function(){lpFired=true;askRemoveCont(lc._c)},650);
+      return;
+    }
     if(isFavCard(lc)){
       // OK held = add/remove from favourites; a quick tap opens the item on key up
       lpKey=k;lpFired=false;clearTimeout(lpTimer);
@@ -1296,6 +1302,20 @@ function renderCont(){
     b.onclick=function(){resumeCont(this._c)};
     row.appendChild(b);
   });
+}
+/* long press on a continue-watching row: drop that saved stop */
+function askRemoveCont(x){
+  if(!x)return;
+  var nm=x.n||'';
+  toast('تشيله من تكملة المشاهدة؟'+(nm?' ('+nm+')':''),function(){
+    var c=cont().filter(function(y){return y.k!==x.k});
+    kvSet('iptv-cont',c);
+    renderCont();renderHomeCont();
+    try{renderGrid()}catch(e){}
+    toast('اتشال من تكملة المشاهدة',null,true);
+    var nxt=document.querySelector('#homeCont .cc')||$('heroPlay');
+    if(nxt&&nxt.focus){try{nxt.focus()}catch(e){}}
+  },false,'شيله');
 }
 function resumeCont(x){
   if(!x)return;
@@ -2242,9 +2262,10 @@ document.addEventListener('mousemove',function(){if($('player').classList.contai
 
 /* ---------- toast ---------- */
 var toastTimer=null,toastFn=null;
-function toast(msg,fn,noFocus){
+function toast(msg,fn,noFocus,label){
   $('toastMsg').textContent=msg;toastFn=fn||null;
   $('toastBtn').style.display=fn?'':'none';
+  $('toastBtn').textContent=label||'افتح';
   $('toast').classList.add('on');
   clearTimeout(toastTimer);
   toastTimer=setTimeout(function(){closeToast()},fn?15000:6000);
