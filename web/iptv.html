@@ -395,20 +395,25 @@ body.phone #epg .sheet{max-height:86vh}
 /* ===== calm design: design 1 ported to the TV ===== */
 :root{--teal:#33d17f;--acc:#33d17f}
 body{background:#0a0b0d}
-.hero{height:clamp(300px,40vh,400px);border-radius:18px;overflow:hidden;margin:0 0 clamp(10px,1.6vh,20px)}
-.hero .himg{position:absolute;inset:0;width:100%;padding:0;justify-content:flex-start;z-index:1}
-.hero .himg img{width:100%;height:100%;object-fit:cover;object-position:center 38%;border-radius:0;box-shadow:none;filter:brightness(.45) contrast(1.05) saturate(1.1)}
-.hero .hfade{background:linear-gradient(90deg,rgba(10,11,13,.35),rgba(10,11,13,.9) 55%,#0a0b0d 94%),linear-gradient(to top,rgba(10,11,13,.85),rgba(10,11,13,0) 45%)}
-.hero .hcopy{width:min(56%,900px);justify-content:center;padding:0 clamp(28px,3.4vw,64px)}
+main{padding:clamp(14px,2.6vh,34px) clamp(20px,3vw,56px) clamp(26px,4.4vh,60px)}
+#hsecs{padding-bottom:clamp(8px,1.6vh,22px)}
+header{padding-inline:clamp(18px,2.6vw,48px)}
+.hero{position:relative;height:clamp(230px,30vh,330px);border-radius:18px;overflow:hidden;margin:0 0 clamp(10px,1.6vh,20px);background:#0a0b0d}
+.hero::before{content:'';position:absolute;inset:-14%;background-image:var(--hbg,none);background-size:cover;background-position:center;
+  filter:blur(46px) saturate(1.25) brightness(.34);transform:scale(1.06);z-index:0}
+.hero .himg{position:absolute;top:0;bottom:0;left:0;width:auto;max-width:56%;padding:clamp(12px,2vh,26px);display:flex;align-items:center;justify-content:flex-start;z-index:1}
+.hero .himg img{width:auto;height:100%;max-width:100%;object-fit:contain;border-radius:12px;box-shadow:0 18px 48px #000000cc;filter:none}
+.hero .hfade{background:linear-gradient(to right,rgba(10,11,13,.10),rgba(10,11,13,.60) 40%,rgba(10,11,13,.94) 62%,rgba(10,11,13,.98));z-index:1}
+.hero .hcopy{width:min(54%,900px);justify-content:center;padding:0 clamp(28px,3.4vw,64px);z-index:2}
 .hero h1{font-size:clamp(28px,4.8vh,52px);letter-spacing:-.5px}
 .hero p{max-width:46ch}
 #heroPlay{background:var(--acc);color:#06240f}
 #heroPlay:focus,#heroMy:focus{outline:3px solid #fff;outline-offset:3px}
 #cwrap,#cwrap.on{display:none}
 #crow,#homeCont{display:flex;flex-direction:column;gap:0;overflow:visible;padding:0}
-#crow .cc,.hstrip .cc{display:flex;align-items:center;gap:16px;width:100%;height:clamp(56px,7.4vh,74px);padding:6px 14px;border-radius:12px;text-align:start}
+#crow .cc,.hstrip .cc{display:flex;align-items:center;gap:16px;width:100%;height:clamp(50px,6.6vh,66px);padding:6px 14px;border-radius:12px;text-align:start}
 #crow .cc+.cc,.hstrip .cc+.cc{border-top:1px solid #ffffff10}
-#crow .cc .ph,.hstrip .cc .ph{width:clamp(76px,9.4vh,104px);height:clamp(44px,5.6vh,60px);aspect-ratio:auto;border-radius:8px;flex:0 0 auto;border:0}
+#crow .cc .ph,.hstrip .cc .ph{width:clamp(70px,8.6vh,96px);height:clamp(40px,5vh,56px);aspect-ratio:auto;border-radius:8px;flex:0 0 auto;border:0}
 #crow .cc .cap,.hstrip .cc .cap{margin:0;font-size:clamp(14px,1.9vh,19px);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #crow .cc .sub,.hstrip .cc .sub{margin:0;font-size:clamp(11px,1.4vh,14px);color:var(--dim)}
 #crow .cc .chev,.hstrip .cc .chev{margin-inline-start:auto;color:#6f767d;font-size:clamp(14px,1.9vh,22px)}
@@ -416,7 +421,7 @@ body{background:#0a0b0d}
 #crow .cc:focus .ph,.hstrip .cc:focus .ph{border-color:transparent;box-shadow:none}
 #crow .cc:focus .chev,.hstrip .cc:focus .chev{color:var(--acc)}
 .hrow .chead,.hblock .chead{font-weight:700;font-size:clamp(15px,2.1vh,22px);margin:0 0 clamp(6px,1vh,12px)}
-.hc{width:clamp(130px,17vh,196px)}
+.hc{width:clamp(112px,13.5vh,168px)}
 .hc .ph{border-radius:10px;border:1px solid #ffffff10}
 .hc:focus{transform:scale(1.05)}
 .hc:focus .ph{border-color:var(--acc);box-shadow:0 0 0 3px #33d17f88}
@@ -1223,7 +1228,7 @@ function ratingOf(it){var r=it.rating||it.rating_5based||'';r=String(r||'');if(!
 
 /* the "continue watching" row on top of the home screen: only real saved stops, hidden when empty */
 function contList(){
-  var c=cont().filter(function(x){return (cat==='__home'||x.t===tab)&&(x.pos||0)>15});
+  var c=cont().filter(function(x){return x.t!=='live'&&!/\/live\//.test(String(x.u||''))&&(cat==='__home'||x.t===tab)&&(x.pos||0)>15});
   c.sort(function(a,b){return (b.at||0)-(a.at||0)});
   return c;
 }
@@ -1357,8 +1362,9 @@ function renderHero(){
   box.style.display='';
   var it=heroIt,img=posterOf(it),hi=heroInfo[heroKey];
   var pw=$('heroPoster'),hw=$('heroImg');
-  if(img&&pw){pw.src=img;hw.style.display=''}
-  else{if(pw)pw.removeAttribute('src');hw.style.display='none'}
+  if(img&&pw){pw.src=img;hw.style.display='';
+    box.style.setProperty('--hbg','url("'+String(img).replace(/"/g,'%22')+'")')}
+  else{if(pw)pw.removeAttribute('src');hw.style.display='none';box.style.removeProperty('--hbg')}
   $('heroTitle').textContent=it.name||it.title||'—';
   var catName='';
   (cats[heroTab]||[]).forEach(function(c){if(String(c.category_id)===String(it.category_id))catName=c.category_name||''});
@@ -1411,7 +1417,8 @@ function openItem(it,t,ok){
 function renderHomeCont(){
   var block=$('hcontBlock'),row=$('homeCont');
   if(!block||!row)return;
-  var list=cont().filter(function(x){return (x.pos||0)>15});
+  var list=cont().filter(function(x){
+    return x.t!=='live'&&!/\/live\//.test(String(x.u||''))&&!(x.d&&x.d>4*3600&&!x.series_id&&!x.t)&&(x.pos||0)>15});
   list.sort(function(a,b){return (b.at||0)-(a.at||0)});
   row.innerHTML='';
   if(!list.length){block.style.display='none';$('hcontN').textContent='';return}
@@ -1984,11 +1991,14 @@ window.iptvPlayerClosed=function(){show('browse');renderRows();renderGrid()};
 window.iptvProgress=function(k,title,pos,dur,u){
   try{
     if(!k||!(dur>0))return;
+    /* live channels never go into continue watching: there is nothing to resume */
+    if(tab==='live'||/\/live\//.test(String(u||''))){var lc=cont().filter(function(x){return x.k!==k&&x.t!=='live'&&!/\/live\//.test(String(x.u||''))});kvSet('iptv-cont',lc.slice(0,40));return}
     var sec=(Number(pos)||0)/1000,dsec=(Number(dur)||0)/1000;
     var c=cont().filter(function(x){return x.k!==k});
     if(dsec-sec<20||sec<15){kvSet('iptv-cont',c.slice(0,40));return}
     var it=null,list=items(),i;
     for(i=0;i<list.length;i++){if(key(list[i])===k){it=list[i];break}}
+    c=c.filter(function(x){return x.t!=='live'&&!/\/live\//.test(String(x.u||''))});
     c.unshift({k:k,n:title||(it?(it.name||it.title||''):''),p:it?posterOf(it):'',t:tab,pos:sec,d:dsec,at:Date.now(),u:u||''});
     kvSet('iptv-cont',c.slice(0,40));
   }catch(e){}
