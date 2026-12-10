@@ -581,6 +581,7 @@ aside .row:focus,aside .row.sel{outline:none;background:#15181d!important;color:
     <button id="pq" style="display:none">⚙ الجودة</button>
     <button id="psz">المقاس</button>
     <button id="pvol">🔊 الصوت</button>
+    <button id="psleep">⏱ النوم</button>
     <div class="t" id="ptime">0:00 / 0:00</div>
     <div class="seek" id="pseek"><i id="pfill"></i></div>
     <div class="title" id="ptitle"></div>
@@ -2109,6 +2110,24 @@ function pSzApply(){
   var f=pSz();$('v').style.objectFit=f==='fill'?'cover':'contain';
   $('psz').textContent=f==='fill'?'المقاس: ملء':'المقاس: بدون قص';
 }
+/* sleep timer: off -> 30 -> 60 -> 90 minutes, then pause */
+var sleepMin=0,sleepId=null;
+function sleepPaint(){var b=$('psleep');if(!b)return;
+  b.textContent=sleepMin?('\u23F1 النوم: '+sleepMin+' د'):'\u23F1 النوم';
+  b.style.background=sleepMin?'var(--teal)':'';b.style.color=sleepMin?'#06240f':'';}
+$('psleep').onclick=function(){
+  var steps=[0,30,60,90],at=steps.indexOf(sleepMin),was=sleepMin;
+  sleepMin=steps[(at+1)%steps.length];
+  clearTimeout(sleepId);sleepId=null;
+  if(sleepMin){
+    sleepId=setTimeout(function(){
+      try{$('v').pause()}catch(e){}
+      sleepMin=0;sleepPaint();toast('النوم: التشغيل اتقفل',null,true);
+    },sleepMin*60000);
+  }
+  sleepPaint();barOn();
+};
+sleepPaint();
 $('psz').onclick=function(){kvSet('iptv-size',pSz()==='fill'?'fit':'fill');pSzApply();barOn();
   toast(pSz()==='fill'?'المقاس: بيملا الشاشة':'المقاس: الصورة كاملة بدون قص')};
 /* volume: the player's own audio level, adjusted from the remote */
