@@ -1374,14 +1374,22 @@ function renderHome(){
     });
   });
   all.sort(function(a,b){return addedTs(b.it)-addedTs(a.it)});
+  var nwBox=document.getElementById('hnew');
+  if(!nwBox){
+    nwBox=el('div','hblock');nwBox.id='hnew';
+    var cb=$('hcontBlock');
+    if(cb&&cb.parentNode)cb.parentNode.insertBefore(nwBox,cb);
+    else if(secs.parentNode)secs.parentNode.insertBefore(nwBox,secs);
+  }
+  nwBox.innerHTML='';
   if(all.length){
-    var nrow=el('div','hrow'),nhd=el('div','chead','✨ الأحدث');
+    var nrow=el('div','hrow'),nhd=el('div','chead','الأحدث');
     nhd.appendChild(el('span','','أفلام ومسلسلات · '+num(all.length)+' عنصر'));
     nrow.appendChild(nhd);
     var nstrip=el('div','hstrip');
     all.slice(0,20).forEach(function(x){nstrip.appendChild(homeCard(x.it,x.t))});
     nrow.appendChild(nstrip);
-    secs.appendChild(nrow);
+    nwBox.appendChild(nrow);
     made++;
   }
   [['series','مسلسلات'],['vod','أفلام']].forEach(function(sec){
