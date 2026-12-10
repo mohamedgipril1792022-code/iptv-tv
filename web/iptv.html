@@ -440,10 +440,10 @@ aside .row:focus,aside .row.sel{outline:none;background:#15181d!important;color:
 #grid.rows .card .chev{margin-inline-start:auto;color:#6f767d;font-size:clamp(14px,1.9vh,22px)}
 #grid.rows .card:focus .chev{color:var(--acc)}
 #grid.rows .card:focus .ph{border-color:transparent;box-shadow:none}
-#seasonBar{display:flex;gap:10px;margin:0 0 clamp(8px,1.2vh,14px);flex-wrap:wrap}
-#seasonBar button{background:#ffffff0d;border:2px solid transparent;color:#c9ced4;border-radius:11px;padding:clamp(6px,.9vh,10px) clamp(14px,1.6vw,22px);font-size:clamp(13px,1.7vh,17px);font-weight:700;font-family:inherit;cursor:pointer}
-#seasonBar button.on{background:var(--acc);color:#06240f}
-#seasonBar button:focus{outline:3px solid #fff;outline-offset:2px}
+#seasonBar,#langBar{display:flex;gap:10px;margin:0 0 clamp(8px,1.2vh,14px);flex-wrap:wrap}
+#seasonBar button,#langBar button{background:#ffffff0d;border:2px solid transparent;color:#c9ced4;border-radius:11px;padding:clamp(6px,.9vh,10px) clamp(14px,1.6vw,22px);font-size:clamp(13px,1.7vh,17px);font-weight:700;font-family:inherit;cursor:pointer}
+#seasonBar button.on,#langBar button.on{background:var(--acc);color:#06240f}
+#seasonBar button:focus,#langBar button:focus{outline:3px solid #fff;outline-offset:2px}
 .pbar{background:linear-gradient(transparent,#0a0b0de6 40%);gap:10px;padding:26px clamp(24px,3vw,56px) 22px}
 .pbar button{background:#ffffff12;border:2px solid transparent;border-radius:13px;color:#e8ebee;font-weight:700}
 .pbar button:focus{outline:3px solid #fff;outline-offset:2px;background:#ffffff1f}
@@ -527,6 +527,7 @@ aside .row:focus,aside .row.sel{outline:none;background:#15181d!important;color:
     </aside>
     <main>
       <div id="cwrap"><div class="chead">تكملة المشاهدة <span id="cwrapN"></span></div><div id="crow"></div></div>
+      <div id="langBar"></div>
       <div id="ghead"></div>
       <div class="grid" id="grid"><div class="msg wide">بيحمّل…</div></div>
       <div id="homerows">
@@ -705,7 +706,7 @@ function focusables(){
     return pv;
   }
   var railOpen=!!document.querySelector('aside.open');
-  var groups=[['#nav .nb'],['header .hbtn'],['#hero button'],['#homeCont .cc'],['#hsecs .hc'],['#crow .cc'],['#grid .card']];
+  var groups=[['#nav .nb'],['header .hbtn'],['#hero button'],['#homeCont .cc'],['#hsecs .hc'],['#langBar button'],['#seasonBar button'],['#crow .cc'],['#grid .card']];
   if(railOpen)groups=[['#q'],['#kinds button'],['#rows .row']].concat(groups);
   groups.forEach(function(s){
     var list=document.querySelectorAll(s[0]);
@@ -892,7 +893,7 @@ document.addEventListener('keydown',function(ev){
     return;
   }
   if(inCont&&(k==='ArrowLeft'||k==='ArrowRight')){ev.preventDefault();navMove(k==='ArrowLeft'?-1:1,0);return}
-  if(inGrid&&k==='ArrowUp'&&$('cwrap').classList.contains('on')){
+  if(inGrid&&k==='ArrowUp'&&$('cwrap').offsetParent!==null){
     var cards=[].slice.call(document.querySelectorAll('#grid .card'));
     var top0=cards.length?Math.round(cards[0].getBoundingClientRect().top):0;
     if(Math.abs(Math.round(bf2.getBoundingClientRect().top)-top0)<8){
@@ -981,7 +982,7 @@ function navGo(t,home){
 function items(){return data[tab]||[]}
 var viewCache={k:null,list:null},countCache={};
 function viewList(){
-  var k=tab+'|'+cat+'|'+query;
+  var k=tab+'|'+cat+'|'+query+'|'+(langBarOn()?lang:'');
   if(viewCache.k===k&&viewCache.list)return viewCache.list;
   var l=currentList();
   viewCache={k:k,list:l};
@@ -1226,9 +1227,38 @@ function currentList(){
     var cn=catNameOf(cat);
     list=list.filter(function(it){return String(it.category_id)===String(cat)&&langOk(it,cn)});
   }
+  if(langBarOn())list=list.filter(function(it){return langOf(it)===lang});
   if(query){var qq=normAr(query);list=list.filter(function(it){
     return normAr(it.name||it.title||'').indexOf(qq)>=0})}
   return foldEpisodes(list);
+}
+/* language split for the films and series tabs: عربي / أجنبي / تركي */
+var lang=(function(){var v=String(kvGet('iptv-lang','ar'));return (v==='ar'||v==='fo'||v==='tr')?v:'ar'})();
+function langOf(it){
+  if(isTr(it))return 'tr';
+  var cn=catNameOf(it.category_id);
+  if(/تركي|تركية/.test(String(cn||'')))return 'tr';
+  var t=String(it.name||it.title||''),ar=AR_RE.test(t),la=LA_RE.test(t);
+  if(ar&&!la)return 'ar';
+  if(la&&!ar)return 'fo';
+  return ar?'ar':'fo';
+}
+function langBarOn(){return (tab==='vod'||tab==='series')&&!query&&(cat==='__all'||cat==null)}
+function renderLangBar(){
+  var bar=$('langBar');if(!bar)return;
+  if(!langBarOn()){bar.style.display='none';bar.innerHTML='';return}
+  bar.style.display='';
+  var counts={ar:0,fo:0,tr:0};
+  items().forEach(function(it){var k2=langOf(it);if(counts[k2]!=null)counts[k2]++});
+  bar.innerHTML='';
+  [['ar','عربي'],['fo','أجنبي'],['tr','تركي']].forEach(function(p){
+    var b=el('button',lang===p[0]?'on':'',p[1]+' '+num(counts[p[0]]));
+    b.onclick=function(){
+      lang=p[0];kvSet('iptv-lang',lang);renderLangBar();renderGrid();
+      var c=document.querySelector('#grid .card');if(c)c.focus();
+    };
+    bar.appendChild(b);
+  });
 }
 function posterOf(it){return it.stream_icon||it.cover||it.movie_image||''}
 function ratingOf(it){var r=it.rating||it.rating_5based||'';r=String(r||'');if(!r||r==='0'||r==='0.0')return '';var n=parseFloat(r);if(isNaN(n))return '';return (n>10?Math.round(n):n).toString().slice(0,4)}
@@ -1547,6 +1577,7 @@ function renderGrid(){
   var cw=$('cwrap');
   if(cw&&home)cw.classList.remove('on');
   if(home){renderHome();return}
+  renderLangBar();
   var grid=$('grid');grid.innerHTML='';shown=0;
   var mp=document.getElementById('moviePage');if(mp&&mp.parentNode)mp.parentNode.removeChild(mp);
   var hcb=$('hcontBlock');if(hcb)hcb.style.display=query?'none':'';
