@@ -445,6 +445,23 @@ aside .row:focus,aside .row.sel{outline:none;background:#15181d!important;color:
 #pp{background:var(--acc);color:#06240f}
 .pbar .seek{height:6px;background:#ffffff2b}
 .pbar .seek i{background:var(--acc)}
+
+/* movie detail page */
+#moviePage{display:none}
+.mv{display:flex;gap:2.6vw;align-items:flex-start;padding:1.4vh 0 1vh}
+.mvArt{flex:0 0 clamp(130px,16vw,250px);aspect-ratio:2/3;border-radius:14px;overflow:hidden;background:#14171c}
+.mvArt img{width:100%;height:100%;object-fit:cover;display:block}
+.mvInfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:1vh}
+.mvT{font-size:clamp(19px,3.2vh,34px);font-weight:700;color:#fff;margin:0;line-height:1.3}
+.mvMeta{color:#9aa0a6;font-size:clamp(12px,1.7vh,17px)}
+.mvPlot{color:#c9ced4;font-size:clamp(12px,1.7vh,17px);line-height:1.75;max-width:64ch;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.mvBtns{display:flex;gap:12px;margin-top:.6vh;flex-wrap:wrap}
+.mvBtns button{border:0;border-radius:999px;padding:1.1vh 2.2vw;font:inherit;font-size:clamp(12px,1.8vh,18px);background:#1b1f25;color:#e8eaed;cursor:pointer}
+.mvBtns button.prim{background:var(--acc);color:#06240f;font-weight:700}
+.mvBtns button:focus{outline:none;box-shadow:0 0 0 2px var(--acc)}
+.mvSub{font-size:clamp(13px,2vh,20px);font-weight:700;color:#e8eaed;margin:1.4vh 0 .9vh}
+.mvSim{display:flex;gap:1.1vw;overflow:hidden}
+.mvSim .card{flex:0 0 clamp(100px,11vw,170px)}
 </style>
 </head>
 <body>
@@ -1516,6 +1533,9 @@ function renderGrid(){
   if(cw&&home)cw.classList.remove('on');
   if(home){renderHome();return}
   var grid=$('grid');grid.innerHTML='';shown=0;
+  var mp=document.getElementById('moviePage');if(mp&&mp.parentNode)mp.parentNode.removeChild(mp);
+  var hcb=$('hcontBlock');if(hcb)hcb.style.display=query?'none':'';
+  grid.style.display='';
   grid.className='grid'+(tab==='live'?' logos':'')+(query?' rows':'');
   var list=viewList();
   var gh=$('ghead');
@@ -1699,6 +1719,7 @@ function toggleFav(it){
 /* ---------- pick / play ---------- */
 function pick(it){
   if(tab==='series'&&creds.kind!=='m3u'){openSeries(it);return}
+  if(tab==='vod'&&creds.kind!=='m3u'){openMovie(it);return}
   if(tab==='live'&&creds.kind!=='m3u'){playLive(it);return}
   var u=streamUrl(it);if(!u)return;
   play(u,it.name||it.title||'',it);
@@ -1710,6 +1731,82 @@ function streamUrl(it){
     return c.server+'/live/'+encodeURIComponent(c.user)+'/'+encodeURIComponent(c.pass)+'/'+id+'.m3u8'}
   if(tab==='vod')return c.server+'/movie/'+encodeURIComponent(c.user)+'/'+encodeURIComponent(c.pass)+'/'+it.stream_id+'.'+ext;
   return null;
+}
+function openMovie(it){
+  var grid=$('grid'),page=document.getElementById('moviePage');
+  if(!page){page=el('div','');page.id='moviePage';grid.parentNode.insertBefore(page,grid)}
+  page.innerHTML='';page.style.display='block';grid.style.display='none';
+  var gh=$('ghead');if(gh){gh.classList.remove('on');gh.textContent=''}
+  $('btitle').textContent=it.name||it.title||'';
+  var wrap=el('div','mv'),art=el('div','mvArt'),im=posterOf(it);
+  if(im){var i2=document.createElement('img');i2.src=im;i2.alt='';art.appendChild(i2)}
+  else art.appendChild(el('div','noimg','فيلم'));
+  wrap.appendChild(art);
+  var info=el('div','mvInfo');
+  info.appendChild(el('div','mvT',it.name||it.title||''));
+  var meta=[];
+  if(it.year)meta.push(String(it.year));
+  if(it.rating&&Number(it.rating)>0)meta.push('\u2B50 '+Number(it.rating).toFixed(1));
+  if(it.duration)meta.push(String(it.duration));
+  if(it.genre)meta.push(String(it.genre));
+  else if(it.category_id!=null){
+    var cn=((cats.vod||[]).filter(function(x){return String(x.category_id)===String(it.category_id)})[0]||{}).category_name;
+    if(cn)meta.push(cn);
+  }
+  if(meta.length)info.appendChild(el('div','mvMeta',meta.join('  ·  ')));
+  var plot=it.plot||it.description||'';
+  if(plot)info.appendChild(el('div','mvPlot',plot));
+  var btns=el('div','mvBtns');
+  var pb=el('button','prim','\u25B6  تشغيل');
+  pb.onclick=function(){var u=streamUrl(it);if(u)play(u,it.name||it.title||'',it)};
+  btns.appendChild(pb);
+  var k=key(it),f=favs();
+  var fb=el('button',f[k]?'on':'',f[k]?'\u2713 في قائمتي':'+ قائمتي');
+  fb.onclick=function(){
+    var ff=favs();
+    if(ff[k])delete ff[k];else ff[k]={n:it.name||it.title||'',p:posterOf(it),t:'vod',c:it.category_id};
+    kvSet('iptv-fav',ff);
+    fb.className=ff[k]?'on':'';fb.textContent=ff[k]?'\u2713 في قائمتي':'+ قائمتي';
+    renderRows();
+  };
+  btns.appendChild(fb);
+  info.appendChild(btns);
+  wrap.appendChild(info);page.appendChild(wrap);
+  if(!plot&&creds.kind!=='m3u'&&it.stream_id!=null){
+    api('get_vod_info','vod_id='+encodeURIComponent(it.stream_id)).then(function(j){
+      var inf=(j&&j.info)||{},t=inf.plot||inf.description||'';
+      if(!t||!page.parentNode)return;
+      var m=page.querySelector('.mvMeta');
+      if(m&&!it.year&&inf.releasedate){m.textContent=String(inf.releasedate).slice(0,4)+'  ·  '+m.textContent.replace(/^\s*·\s*/,'')}
+      if(!page.querySelector('.mvPlot'))info.insertBefore(el('div','mvPlot',t),btns);
+    }).catch(function(){});
+  }
+  var sim=(data.vod||[]).filter(function(x){
+    return String(x.stream_id)!==String(it.stream_id)&&String(x.category_id)===String(it.category_id);
+  }).slice(0,10);
+  if(sim.length){
+    page.appendChild(el('div','mvSub','أفلام شبه ده'));
+    var strip=el('div','mvSim');
+    sim.forEach(function(x){
+      var c2=el('button','card'),ph=el('div','ph'),pim=posterOf(x);
+      if(pim){var p2=document.createElement('img');p2.loading='lazy';p2.src=pim;ph.appendChild(p2)}
+      else ph.appendChild(el('div','noimg','فيلم'));
+      c2.appendChild(ph);c2.appendChild(el('div','cap',x.name||''));
+      c2.onclick=function(){openMovie(x)};
+      strip.appendChild(c2);
+    });
+    page.appendChild(strip);
+  }
+  var back=el('div','mvBtns');
+  var bb=el('button','','\u2039  رجوع');
+  bb.onclick=function(){closeMovie()};
+  back.appendChild(bb);page.appendChild(back);
+  setTimeout(function(){var fc=page.querySelector('button.prim');if(fc)fc.focus()},60);
+}
+function closeMovie(){
+  var page=document.getElementById('moviePage');
+  if(page&&page.parentNode)page.parentNode.removeChild(page);
+  renderGrid();
 }
 function openSeries(it){
   var grid=$('grid');grid.innerHTML='<div class="msg wide">بيجيب الحلقات…</div>';
